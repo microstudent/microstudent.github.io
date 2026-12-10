@@ -1,0 +1,279 @@
+---
+import { PROJECTS, parts, postUrl, type Post } from '../lib/site';
+
+interface Props { posts: Post[]; }
+const { posts } = Astro.props;
+
+const first = 2015;
+const last = new Date().getFullYear();
+const years = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+const byYear = new Map<number, Post[]>();
+for (const p of [...posts].reverse()) {
+  const y = parts(p).year;
+  byYear.set(y, [...(byYear.get(y) ?? []), p]);
+}
+const projByYear = new Map<number, (typeof PROJECTS)[number][]>();
+for (const pr of PROJECTS) projByYear.set(pr.year, [...(projByYear.get(pr.year) ?? []), pr]);
+
+// 各时期的标注：起止列（1 起算，含末列）
+const col = (y: number) => y - first + 1;
+const bands: { label: string; from: number; to: number; end?: boolean }[] = [
+  { label: 'Android 笔记', from: col(2015), to: col(2018) },
+  { label: 'macOS 小工具', from: col(2026), to: col(2026), end: true },
+];
+const nextCol = years.length + 1;
+let delay = 0;
+---
+<figure class="ruler" aria-labelledby="ruler-cap">
+  <div class="grid" style={`--cols:${years.length + 1};--cols-m:${years.length}`}>
+    {bands.map((b) => (
+      <span class:list={['band', { end: b.end }]} style={`grid-column:${b.from} / ${b.to + 1}`}><span>{b.label}</span></span>
+    ))}
+    <span class="band next" style={`grid-column:${nextCol}`}><span>AI 编程</span></span>
+
+    {years.map((y, i) => {
+      const ps = byYear.get(y) ?? [];
+      const prs = projByYear.get(y) ?? [];
+      return (
+        <div class:list={['col', { empty: !ps.length && !prs.length }]} style={`grid-column:${i + 1}`}>
+          <div class="marks">
+            {ps.map((p) => (
+              <a class="tick" href={postUrl(p)} data-label={`${p.data.title}`} data-date={p.data.date.slice(0, 10)} style={`--d:${delay++}`}>
+                <span class="sr">{p.data.title}</span>
+              </a>
+            ))}
+            {prs.map((pr) => (
+              <a class="ring" href={pr.url} data-label={`${pr.name}：${pr.platform} 项目`} data-date={String(pr.year)} style={`--d:${delay++}`}>
+                <span class="sr">项目 {pr.name}</span>
+              </a>
+            ))}
+          </div>
+          <a class="year num" href={ps.length ? `#y${y}` : undefined} aria-label={`${y} 年，${ps.length} 篇文章`}>
+            <span class="full">{y}</span><span class="short">’{String(y).slice(2)}</span>
+          </a>
+        </div>
+      );
+    })}
+    <div class="col next" style={`grid-column:${nextCol}`} aria-hidden="true">
+      <div class="marks"><span class="slot"></span></div>
+      <span class="year num">…</span>
+    </div>
+  </div>
+  <figcaption id="ruler-cap">
+    <span class="legend"><i class="k-tick"></i><span class="num">{posts.length}</span> 篇文章</span>
+    <span class="legend"><i class="k-ring"></i><span class="num">{PROJECTS.length}</span> 个开源项目</span>
+    <output class="readout" aria-live="polite">鼠标移到刻度上可以看标题</output>
+  </figcaption>
+</figure>
+
+<script>
+  const out = document.querySelector<HTMLOutputElement>('.ruler .readout');
+  const idle = out?.textContent ?? '';
+  document.querySelectorAll<HTMLElement>('.ruler [data-label]').forEach((el) => {
+    const show = () => { if (out) out.textContent = `${el.dataset.date}　${el.dataset.label}`; };
+    const hide = () => { if (out) out.textContent = idle; };
+    el.addEventListener('pointerenter', show);
+    el.addEventListener('focus', show);
+    el.addEventListener('pointerleave', hide);
+    el.addEventListener('blur', hide);
+  });
+</script>
+
+<style>
+  .ruler {
+    margin: 0;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+    grid-template-rows: auto auto;
+    column-gap: 2px;
+    border-bottom: 1px solid var(--ink);
+    position: relative;
+  }
+  .band {
+    grid-row: 1;
+    font-family: var(--serif);
+    font-size: var(--step--1);
+    color: var(--muted);
+    padding: 0 0 0.35rem 0.15rem;
+    border-top: 1px solid var(--rule);
+    padding-top: 0.35rem;
+    white-space: nowrap;
+    display: flex;
+    min-width: 0;
+  }
+  .band.end {
+    justify-content: flex-end;
+    padding-right: 0.15rem;
+  }
+  .band.next {
+    border-top-style: dashed;
+  }
+  .col {
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 7rem;
+    position: relative;
+  }
+  .marks {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+    gap: 5px;
+    padding: 0.75rem 0 0.6rem;
+  }
+  .tick,
+  .ring {
+    display: block;
+    position: relative;
+    animation: rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--d) * 45ms + 150ms);
+  }
+  .tick {
+    width: min(70%, 1.6rem);
+    height: 2.5px;
+    background: var(--ink);
+    border-radius: 1px;
+  }
+  .ring {
+    width: 11px;
+    height: 11px;
+    border: 1.6px solid var(--accent);
+    border-radius: 50%;
+  }
+  /* 扩大可点区域，不改变刻度本身的尺寸 */
+  .tick::after,
+  .ring::after {
+    content: '';
+    position: absolute;
+    inset: -4px -6px;
+  }
+  .tick:hover,
+  .tick:focus-visible {
+    background: var(--accent);
+    transform: scaleX(1.25);
+  }
+  .ring:hover,
+  .ring:focus-visible {
+    background: var(--accent);
+  }
+  .tick:focus-visible,
+  .ring:focus-visible {
+    outline-offset: 4px;
+  }
+  .slot {
+    width: min(70%, 1.6rem);
+    height: 3px;
+    border-top: 1.5px dashed var(--muted);
+  }
+  .year {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    text-align: center;
+    padding-top: 0.45rem;
+    font-size: 1.0625rem;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .empty .year {
+    color: var(--muted);
+    opacity: 0.6;
+  }
+  a.year:hover {
+    color: var(--accent);
+  }
+  .short {
+    display: none;
+  }
+  /* 每个年份底下一个小刻痕，像尺子 */
+  .col::after {
+    content: '';
+    position: absolute;
+    bottom: -5px;
+    left: 50%;
+    width: 1px;
+    height: 5px;
+    background: var(--ink);
+  }
+  figcaption {
+    margin-top: 2.6rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5rem 1.25rem;
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .k-tick {
+    width: 14px;
+    height: 3px;
+    background: var(--ink);
+  }
+  .k-ring {
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid var(--accent);
+    border-radius: 50%;
+  }
+  .readout {
+    margin-left: auto;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+    min-height: 1.6em;
+    text-align: right;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (hover: none) {
+    .readout {
+      display: none;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @media (max-width: 640px) {
+    .grid {
+      grid-template-columns: repeat(var(--cols-m), minmax(0, 1fr));
+    }
+    .next {
+      display: none;
+    }
+    .full {
+      display: none;
+    }
+    .short {
+      display: inline;
+    }
+    .band {
+      font-size: 0.6875rem;
+    }
+    .col {
+      min-height: 6rem;
+    }
+    .readout {
+      margin-left: 0;
+      text-align: left;
+      flex-basis: 100%;
+    }
+  }
+</style>

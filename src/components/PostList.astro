@@ -1,0 +1,102 @@
+---
+import { excerpt, parts, postUrl, type Post } from '../lib/site';
+
+interface Props { posts: Post[]; anchors?: boolean; showExcerpt?: boolean; }
+const { posts, anchors = false, showExcerpt = true } = Astro.props;
+
+const groups: [number, Post[]][] = [];
+for (const p of posts) {
+  const y = parts(p).year;
+  const g = groups.at(-1);
+  if (g && g[0] === y) g[1].push(p);
+  else groups.push([y, [p]]);
+}
+---
+<div class="post-list">
+  {groups.map(([year, ps]) => (
+    <section class="year-group railed" id={anchors ? `y${year}` : undefined} aria-labelledby={`h-${year}`}>
+      <h3 class="rail yr num" id={`h-${year}`}>{year}</h3>
+      <ol class="body">
+        {ps.map((p) => {
+          const { m, d } = parts(p);
+          return (
+            <li>
+              <a href={postUrl(p)}>
+                <span class="t">{p.data.title}</span>
+                {showExcerpt && <span class="x">{excerpt(p)}</span>}
+              </a>
+              <time class="num" datetime={p.data.date.slice(0, 10)}>{Number(m)} 月 {Number(d)} 日</time>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  ))}
+</div>
+
+<style>
+  .year-group + .year-group {
+    margin-top: 2.5rem;
+  }
+  .yr {
+    margin: 0;
+    font-size: var(--step-2);
+    font-weight: 400;
+    color: var(--ink);
+    line-height: 1.1;
+    padding-top: 0.15rem !important;
+    font-variation-settings: 'opsz' 40;
+  }
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 1.5rem;
+    align-items: baseline;
+    padding: 0.85rem 0;
+    border-top: 1px solid var(--rule);
+  }
+  li:first-child {
+    border-top-color: var(--ink);
+  }
+  li a {
+    text-decoration: none;
+    display: block;
+  }
+  .t {
+    display: block;
+    font-family: var(--serif);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+  li a:hover .t {
+    color: var(--accent);
+  }
+  .x {
+    display: block;
+    margin-top: 0.2rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.7;
+  }
+  time {
+    color: var(--muted);
+    font-size: 0.9375rem;
+    white-space: nowrap;
+  }
+  @media (max-width: 760px) {
+    li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    time {
+      order: -1;
+      font-size: var(--step--1);
+    }
+  }
+</style>

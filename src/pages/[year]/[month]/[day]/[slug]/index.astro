@@ -1,0 +1,154 @@
+---
+import { render } from 'astro:content';
+import Base from '../../../../../layouts/Base.astro';
+import '../../../../../styles/prose.css';
+import { excerpt, getPosts, isoDate, parts, postUrl, readingMinutes, tagSlug, type Post } from '../../../../../lib/site';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post, i) => {
+    const { y, m, d } = parts(post);
+    return {
+      params: { year: y, month: m, day: d, slug: post.data.slug },
+      props: { post, newer: posts[i - 1], older: posts[i + 1] },
+    };
+  });
+}
+
+interface Props { post: Post; newer?: Post; older?: Post; }
+const { post, newer, older } = Astro.props;
+const { Content } = await render(post);
+const { y, m, d } = parts(post);
+const age = new Date().getFullYear() - Number(y);
+---
+<Base title={post.data.title} description={excerpt(post, 140)} type="article" published={isoDate(post)}>
+  <article class="post">
+    <header class="railed">
+      <div class="rail meta">
+        <time class="num" datetime={isoDate(post)}>{y} 年 {Number(m)} 月 {Number(d)} 日</time>
+        <span>约 {readingMinutes(post)} 分钟</span>
+        {post.data.tags.length > 0 && (
+          <ul class="tag-list">
+            {post.data.tags.map((t) => <li><a href={`/tags/${tagSlug(t)}/`}>{t}</a></li>)}
+          </ul>
+        )}
+      </div>
+      <div class="body">
+        <h1>{post.data.title}</h1>
+        {age >= 5 && (
+          <p class="aged">这篇写于 {y} 年，距今 {age} 年。文中的库版本和系统行为可能已经变了，动手前先查当前文档。</p>
+        )}
+      </div>
+    </header>
+    <div class="railed">
+      <div class="rail"></div>
+      <div class="body prose">
+        <Content />
+      </div>
+    </div>
+  </article>
+
+  <nav class="pager railed" aria-label="相邻文章">
+    <div class="rail"></div>
+    <div class="body">
+      {older && <a class="prev" href={postUrl(older)}><span>上一篇</span>{older.data.title}</a>}
+      {newer && <a class="next" href={postUrl(newer)}><span>下一篇</span>{newer.data.title}</a>}
+    </div>
+  </nav>
+</Base>
+
+<script>
+  // 旧图床有不少已失效：把加载失败的图片换成一行说明，保留原地址
+  function mark(img: HTMLImageElement) {
+    const note = document.createElement('a');
+    note.className = 'img-gone';
+    note.href = img.src;
+    note.rel = 'noopener';
+    note.textContent = `原图已失效${img.alt && img.alt !== 'image' ? `（${img.alt}）` : ''}，链接：${img.src}`;
+    img.replaceWith(note);
+  }
+  document.querySelectorAll<HTMLImageElement>('.prose img').forEach((img) => {
+    img.referrerPolicy = 'no-referrer';
+    if (img.complete && img.naturalWidth === 0) mark(img);
+    else img.addEventListener('error', () => mark(img), { once: true });
+  });
+</script>
+
+<style>
+  .post header {
+    margin-bottom: 2.75rem;
+  }
+  .meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+  .meta .tag-list {
+    margin-top: 0.5rem;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-size: var(--step-3);
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .aged {
+    margin: 1.25rem 0 0;
+    padding: 0.6rem 0 0.6rem 1rem;
+    border-left: 2px solid var(--accent);
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    line-height: 1.7;
+  }
+  .pager {
+    margin-top: 4.5rem;
+  }
+  .pager .body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    border-top: 1px solid var(--ink);
+    padding-top: 1.25rem;
+  }
+  .pager a {
+    text-decoration: none;
+    font-family: var(--serif);
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .pager a span {
+    display: block;
+    font-family: var(--sans);
+    font-weight: 400;
+    font-size: var(--step--1);
+    color: var(--muted);
+    margin-bottom: 0.25rem;
+  }
+  .pager .next {
+    grid-column: 2;
+    text-align: right;
+  }
+  @media (max-width: 760px) {
+    .meta {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 0.25rem 1rem;
+    }
+    .meta .tag-list {
+      margin-top: 0;
+      flex-direction: row;
+    }
+    .pager .body {
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+    .pager .next {
+      grid-column: 1;
+      text-align: left;
+    }
+  }
+</style>

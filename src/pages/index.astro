@@ -1,0 +1,150 @@
+---
+import Base from '../layouts/Base.astro';
+import YearRuler from '../components/YearRuler.astro';
+import PostList from '../components/PostList.astro';
+import { getPosts, PROJECTS } from '../lib/site';
+
+const posts = await getPosts();
+---
+<Base>
+  <section class="hero railed">
+    <div class="rail"><img class="avatar" src="/avatar.jpg" alt="" width="72" height="72" /></div>
+    <div class="body">
+      <h1>记录 Android、macOS 小工具和 AI 编程实践</h1>
+      <p class="lede">写清楚遇到的问题、做过的取舍，以及怎么验证结果。</p>
+      <p class="sub">
+        我是 Leaves。2015 年开始在这里写 Android 笔记，现在做 macOS 小工具，接下来想多写 AI 编程和开发者工具。
+        <a href="/about/">关于我</a>
+      </p>
+    </div>
+  </section>
+
+  <section class="ruler-wrap" aria-label="按年份的写作记录">
+    <YearRuler posts={posts} />
+  </section>
+
+  <section class="block railed" aria-labelledby="h-projects">
+    <div class="rail"><h2 class="section-title" id="h-projects">在做的东西</h2></div>
+    <ul class="body projects">
+      {PROJECTS.map((p) => (
+        <li>
+          <div>
+            <h3><a href={p.url}>{p.name}</a></h3>
+            <p class="meta">{p.platform}<span class="num">，{p.year}</span></p>
+          </div>
+          <p>{p.summary}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="block" aria-labelledby="h-posts">
+    <div class="railed head">
+      <div class="rail"><h2 class="section-title" id="h-posts">文章</h2></div>
+      <p class="body note">2015 到 2018 年的 Android 和 Java 笔记。有些 API 已经过时，排查思路还用得上。</p>
+    </div>
+    <PostList posts={posts} anchors />
+  </section>
+</Base>
+
+<style>
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: var(--step-4);
+    line-height: 1.32;
+    letter-spacing: -0.005em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .lede {
+    font-family: var(--serif);
+    font-size: var(--step-2);
+    line-height: 1.5;
+    color: var(--muted);
+    margin: 0.6rem 0 0;
+    text-wrap: balance;
+  }
+  .avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    display: block;
+    filter: grayscale(0.15);
+  }
+  .sub {
+    margin: 2rem 0 0;
+    max-width: 34em;
+    color: var(--ink-soft);
+    font-size: 1.0625rem;
+  }
+  .sub a {
+    margin-left: 0.35em;
+    color: var(--accent);
+  }
+  .ruler-wrap {
+    margin-top: clamp(3.5rem, 9vw, 6rem);
+  }
+  .block {
+    margin-top: clamp(4rem, 9vw, 6.5rem);
+  }
+  .projects {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .projects li {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    column-gap: 1.5rem;
+    padding: 1.1rem 0 1.2rem;
+    border-top: 1px solid var(--rule);
+  }
+  .projects li:first-child {
+    border-top-color: var(--ink);
+  }
+  .projects h3 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: var(--step-2);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .projects h3 a {
+    text-decoration: none;
+  }
+  .projects .meta {
+    margin: 0.15rem 0 0;
+    font-size: var(--step--1);
+    color: var(--muted);
+  }
+  .projects p {
+    margin: 0;
+    padding-top: 0.35rem;
+    font-size: 1rem;
+    line-height: 1.75;
+    color: var(--ink-soft);
+  }
+  .head {
+    margin-bottom: 1.75rem;
+  }
+  .note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9375rem;
+    padding-top: 0.15rem;
+  }
+  @media (max-width: 760px) {
+    .projects li {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0.5rem;
+    }
+    .hero .rail {
+      margin-bottom: 1.25rem;
+    }
+    .avatar {
+      width: 56px;
+      height: 56px;
+    }
+  }
+</style>

@@ -1,0 +1,44 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostList from '../../components/PostList.astro';
+import { getPosts, tagSlug } from '../../lib/site';
+
+const posts = await getPosts();
+const tags = new Map<string, number>();
+for (const p of posts) for (const t of p.data.tags) tags.set(t, (tags.get(t) ?? 0) + 1);
+const sorted = [...tags].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+---
+<Base title="文章" description={`全部 ${posts.length} 篇文章，按年份排列。`}>
+  <header class="railed page-head">
+    <div class="rail"></div>
+    <div class="body">
+      <h1>文章</h1>
+      <p>全部 {posts.length} 篇，按年份排列。</p>
+      <ul class="tag-list">
+        {sorted.map(([t, n]) => <li><a href={`/tags/${tagSlug(t)}/`}>{t}<span class="n num">{n}</span></a></li>)}
+      </ul>
+    </div>
+  </header>
+  <PostList posts={posts} showExcerpt={false} />
+</Base>
+<style is:global>
+  .page-head {
+    margin-bottom: 3rem;
+  }
+  .page-head h1 {
+    font-family: var(--serif);
+    font-size: var(--step-4);
+    font-weight: 600;
+    line-height: 1.25;
+    margin: 0;
+  }
+  .page-head p {
+    margin: 0.75rem 0 1rem;
+    color: var(--muted);
+  }
+  .page-head .n {
+    margin-left: 0.3em;
+    font-size: 0.85em;
+    opacity: 0.7;
+  }
+</style>
