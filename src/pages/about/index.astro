@@ -1,0 +1,38 @@
+---
+import Base from '../../layouts/Base.astro';
+import '../../styles/prose.css';
+import { SITE } from '../../lib/site';
+---
+<Base title="关于" description="Leaves 喜欢做能解决日常小问题的软件，这里记录 Android、macOS 小工具和 AI 编程的过程。">
+  <header class="railed page-head">
+    <div class="rail"><img class="avatar" src="/avatar.jpg" alt="Leaves 的头像" width="96" height="96" /></div>
+    <div class="body"><h1>关于</h1></div>
+  </header>
+  <div class="railed">
+    <div class="rail"></div>
+    <div class="body prose lead">
+      <p>我是 Leaves，喜欢做能解决日常小问题的软件。早些年我写 Android 开发笔记，也做过界面动效和局域网音乐共享应用。后来开始用 SwiftUI 和 AppKit 做 macOS 小工具，比如菜单栏日历<a href="/projects/">「岁序」</a>和窗口切换工具 <a href="/projects/">sill</a>。</p>
+      <p>这个博客用来记录做东西的过程。我想继续写桌面应用、开发者工具和 AI 编程，顺手把值得重看的旧文章整理出来。</p>
+      <h2>联系</h2>
+      <p>有问题或想法，可以在 <a href={SITE.github}>GitHub</a> 上找到我，也可以通过 <a href="/rss.xml">RSS</a> 订阅更新。</p>
+    </div>
+  </div>
+</Base>
+<style>
+  .avatar {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    display: block;
+  }
+  .lead > p:first-child {
+    font-size: 1.1875rem;
+    line-height: 1.85;
+  }
+  @media (max-width: 760px) {
+    .avatar {
+      width: 64px;
+      height: 64px;
+    }
+  }
+</style>

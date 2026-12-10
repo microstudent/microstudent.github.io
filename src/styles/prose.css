@@ -1,0 +1,171 @@
+/* 文章正文排版 */
+
+.prose {
+  font-size: 1.0625rem;
+  line-height: 1.9;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose p,
+.prose ul,
+.prose ol,
+.prose blockquote,
+.prose pre,
+.prose table,
+.prose figure {
+  margin: 0 0 1.25em;
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4 {
+  font-family: var(--serif);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
+  scroll-margin-top: 1.5rem;
+}
+/* 旧文章里正文也用了一级标题，降一档处理 */
+.prose h1,
+.prose h2 {
+  font-size: var(--step-2);
+  margin: 2.4em 0 0.8em;
+}
+.prose h3 {
+  font-size: var(--step-1);
+  margin: 2em 0 0.6em;
+}
+.prose h4,
+.prose h5,
+.prose h6 {
+  font-size: 1.0625rem;
+  margin: 1.6em 0 0.5em;
+}
+
+.prose a {
+  color: var(--accent);
+}
+
+.prose strong {
+  font-weight: 600;
+}
+
+.prose ul,
+.prose ol {
+  padding-left: 1.4em;
+}
+.prose li + li {
+  margin-top: 0.3em;
+}
+.prose li > ul,
+.prose li > ol {
+  margin: 0.3em 0 0;
+}
+.prose li::marker {
+  color: var(--muted);
+}
+
+.prose blockquote {
+  margin-left: 0;
+  padding: 0.1em 0 0.1em 1.1em;
+  border-left: 2px solid var(--rule);
+  color: var(--ink-soft);
+}
+.prose blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+.prose hr {
+  border: 0;
+  height: 1px;
+  background: var(--rule);
+  margin: 2.5em 0;
+}
+
+.prose img {
+  display: block;
+  margin: 1.5em 0;
+  border-radius: 3px;
+  max-height: 70vh;
+  width: auto;
+}
+
+.img-gone {
+  display: block;
+  margin: 1.25em 0;
+  padding: 0.75em 1em;
+  background: var(--paper-sunk);
+  border-radius: 3px;
+  color: var(--muted) !important;
+  font-size: var(--step--1);
+  line-height: 1.6;
+  text-decoration: none;
+  word-break: break-all;
+}
+
+/* 代码 */
+.prose code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  font-variant-ligatures: none;
+}
+.prose :not(pre) > code {
+  background: var(--code-bg);
+  padding: 0.12em 0.35em;
+  border-radius: 3px;
+}
+.prose pre {
+  font-size: 0.875rem;
+  line-height: 1.65;
+  padding: 1em 1.15em;
+  border-radius: 4px;
+  overflow-x: auto;
+  background: var(--code-bg) !important;
+  tab-size: 4;
+}
+.prose pre code {
+  font-size: inherit;
+}
+
+.astro-code,
+.astro-code span {
+  color: var(--shiki-light);
+}
+:root[data-theme='dark'] .astro-code,
+:root[data-theme='dark'] .astro-code span {
+  color: var(--shiki-dark);
+}
+
+/* 表格 */
+.prose table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.9375rem;
+  display: block;
+  overflow-x: auto;
+}
+.prose th,
+.prose td {
+  border-bottom: 1px solid var(--rule);
+  padding: 0.5em 0.9em 0.5em 0;
+  text-align: left;
+  vertical-align: top;
+}
+.prose th {
+  font-weight: 600;
+  border-bottom-color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  .prose pre {
+    margin-left: calc(-1 * var(--gutter));
+    margin-right: calc(-1 * var(--gutter));
+    border-radius: 0;
+  }
+}

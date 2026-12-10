@@ -1,0 +1,275 @@
+/*
+ * Leaves — 「年轮」
+ * 冷灰纸面 + 墨色 + 一种石青。宋体标题，苹方正文。
+ * 唯一的视觉重点留给首页的年份标尺，其余保持安静。
+ */
+
+:root {
+  --paper: #f2f3ef;
+  --paper-sunk: #e7e9e3;
+  --ink: #1a1f1d;
+  --ink-soft: #3a423e;
+  --muted: #5e6862;
+  --rule: #cdd3cc;
+  --accent: #1f5c8a;
+  --accent-soft: #d8e3ec;
+  --code-bg: #e9ece6;
+
+  --serif-latin: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+  --serif: var(--serif-latin), 'Songti SC', 'STSong', 'Noto Serif SC', 'Source Han Serif SC', serif;
+  --sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* 1.25 比例的字号阶 */
+  --step--1: 0.8125rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-2: 1.5625rem;
+  --step-3: clamp(1.75rem, 1.3rem + 1.8vw, 2.25rem);
+  --step-4: clamp(2rem, 1.3rem + 3vw, 3.1rem);
+
+  --measure: 40rem;
+  --rail: 9.5rem;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --paper: #141917;
+  --paper-sunk: #1b211f;
+  --ink: #e3e8e4;
+  --ink-soft: #c3cbc6;
+  --muted: #95a19a;
+  --rule: #2e3833;
+  --accent: #8ebbe0;
+  --accent-soft: #23323d;
+  --code-bg: #1b2220;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--step-0);
+  line-height: 1.8;
+  font-feature-settings: 'kern';
+  text-autospace: normal;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 0.22em;
+  text-decoration-thickness: 1px;
+}
+
+a:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: var(--gutter);
+  top: 0.75rem;
+  background: var(--paper);
+  padding: 0.25rem 0.5rem;
+  z-index: 10;
+}
+
+/* ---------- 页面骨架 ---------- */
+
+.frame {
+  max-width: calc(var(--rail) + var(--measure) + 2 * var(--gutter) + 4rem);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.site-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.75rem 0 0;
+}
+
+.wordmark {
+  font-family: var(--serif-latin);
+  font-size: 1.5rem;
+  font-variation-settings: 'opsz' 36;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5rem;
+  font-size: 0.9375rem;
+}
+
+.site-nav a {
+  text-decoration: none;
+  color: var(--muted);
+}
+.site-nav a:hover,
+.site-nav a[aria-current='page'] {
+  color: var(--ink);
+}
+.site-nav a[aria-current='page'] {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4em;
+}
+
+.theme-toggle {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 0.25rem;
+  margin: 0 -0.25rem 0 0;
+  color: var(--muted);
+  cursor: pointer;
+  line-height: 0;
+  align-self: center;
+}
+.theme-toggle:hover {
+  color: var(--ink);
+}
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+:root[data-theme='dark'] .theme-toggle .sun,
+:root:not([data-theme='dark']) .theme-toggle .moon {
+  display: none;
+}
+
+main {
+  padding: clamp(3rem, 8vw, 6rem) 0 4rem;
+}
+
+.site-foot {
+  border-top: 1px solid var(--rule);
+  padding: 1.5rem 0 2.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+.site-foot nav {
+  display: flex;
+  gap: 1.25rem;
+}
+
+/* ---------- 带页边栏的行：左边放日期等注记 ---------- */
+
+.railed {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, var(--measure));
+  column-gap: 2rem;
+}
+.railed > .rail {
+  color: var(--muted);
+  font-size: var(--step--1);
+  line-height: 1.6;
+  padding-top: 0.3rem;
+}
+.railed > .body {
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .railed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .railed > .rail {
+    padding-top: 0;
+    margin-bottom: 0.5rem;
+  }
+}
+
+.section-title {
+  font-family: var(--serif);
+  font-weight: 600;
+  font-size: var(--step-1);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.num {
+  font-family: var(--serif-latin);
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  font-variation-settings: 'opsz' 14;
+}
+
+.tag-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+.tag-list a {
+  text-decoration: none;
+  color: var(--muted);
+}
+.tag-list a::before {
+  content: '#';
+  opacity: 0.55;
+  margin-right: 0.08em;
+}
+.tag-list a:hover {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

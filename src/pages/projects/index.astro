@@ -1,0 +1,83 @@
+---
+import Base from '../../layouts/Base.astro';
+import { PROJECTS } from '../../lib/site';
+---
+<Base title="项目" description="岁序、sill 和 ShareMe：macOS 菜单栏日历、窗口切换工具和早期的 Android 音乐共享应用。">
+  <header class="railed page-head">
+    <div class="rail"></div>
+    <div class="body">
+      <h1>项目</h1>
+      <p>都是为了解决自己日常的小问题写的，源码在 GitHub 上。</p>
+    </div>
+  </header>
+  {PROJECTS.map((p) => (
+    <section class="proj railed">
+      <div class="rail">
+        <span class="num yr">{p.year}</span>
+        <span>{p.platform}</span>
+      </div>
+      <div class="body">
+        <h2>{p.name}{p.latin !== p.name && <span class="latin">{p.latin}</span>}</h2>
+        <p class="summary">{p.summary}</p>
+        <p class="stack">{p.stack}</p>
+        <a class="src" href={p.url}>查看源码</a>
+      </div>
+    </section>
+  ))}
+</Base>
+<style>
+  .proj {
+    padding: 2rem 0 2.25rem;
+    border-top: 1px solid var(--rule);
+  }
+  .proj:first-of-type {
+    border-top-color: var(--ink);
+  }
+  .proj .rail {
+    display: flex;
+    flex-direction: column;
+  }
+  .yr {
+    font-size: var(--step-2);
+    color: var(--ink);
+    line-height: 1.1;
+    margin-bottom: 0.3rem;
+    font-variation-settings: 'opsz' 40;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-size: var(--step-3);
+    font-weight: 600;
+    line-height: 1.2;
+    margin: 0;
+  }
+  .latin {
+    font-family: var(--serif-latin);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--muted);
+    font-size: 0.6em;
+    margin-left: 0.6em;
+  }
+  .summary {
+    font-size: 1.125rem;
+    line-height: 1.8;
+    margin: 0.9rem 0 0.5rem;
+    max-width: 34em;
+  }
+  .stack {
+    margin: 0 0 1rem;
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+  .src {
+    color: var(--accent);
+  }
+  @media (max-width: 760px) {
+    .proj .rail {
+      flex-direction: row;
+      align-items: baseline;
+      gap: 0.75rem;
+    }
+  }
+</style>
