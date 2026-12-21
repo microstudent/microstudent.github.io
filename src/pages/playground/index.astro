@@ -1,0 +1,122 @@
+---
+import Base from '../../layouts/Base.astro';
+import { PLAYGROUNDS } from '../../lib/site';
+---
+<Base title="Playground" description="浏览器里直接打开就能玩的纯前端实验与交互式 Demo。">
+  <header class="page-head">
+    <span class="eyebrow">Interactive Demos</span>
+    <h1>Playground</h1>
+    <p>纯静态前端小实验，无需后端，直接在浏览器里打开就能体验。</p>
+  </header>
+
+  <div class="grid">
+    {PLAYGROUNDS.map((p) => (
+      <article class="proj-card">
+        <div class="proj-top">
+          <span class="pill">{p.platform}</span>
+          <span class="num yr">{p.year}</span>
+        </div>
+        <h2><a class="title-link" href={p.url}>{p.name}</a></h2>
+        <p class="summary">{p.summary}</p>
+        <p class="tip">测试方法：点击「打开演示」，再新开一个标签页进入同一地址，输入相同的 4 位数字口令即可实时同步播放。</p>
+        <div class="proj-foot">
+          <span class="stack">{p.stack}</span>
+          <div class="actions">
+            <a class="src" href={p.repo} target="_blank" rel="noopener">源码</a>
+            <a class="src primary" href={p.url}>打开演示 →</a>
+          </div>
+        </div>
+      </article>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.15rem;
+  }
+  .proj-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.65rem 1.75rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .proj-card:hover {
+    border-color: var(--accent-border);
+    box-shadow: var(--shadow-hover);
+  }
+  .proj-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.1rem;
+  }
+  .yr {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  h2 {
+    font-family: var(--serif);
+    font-size: var(--step-3);
+    font-weight: 600;
+    line-height: 1.2;
+    margin: 0;
+  }
+  .title-link {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .title-link:hover {
+    color: var(--accent);
+  }
+  .summary {
+    font-size: 1rem;
+    line-height: 1.75;
+    color: var(--ink-soft);
+    margin: 0.85rem 0 0.75rem;
+  }
+  .tip {
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--muted);
+    margin: 0 0 1.4rem;
+    padding: 0.65rem 0.9rem;
+    border-radius: 10px;
+    background: var(--bg);
+    border: 1px dashed var(--border);
+  }
+  .proj-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-top: 0.95rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.8rem;
+  }
+  .stack {
+    font-family: var(--mono);
+    color: var(--muted);
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .src {
+    color: var(--muted);
+    text-decoration: none;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .src:hover,
+  .src.primary {
+    color: var(--accent);
+  }
+</style>

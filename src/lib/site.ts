@@ -39,6 +39,18 @@ export const PROJECTS = [
   },
 ] as const;
 
+export const PLAYGROUNDS = [
+  {
+    name: 'ShareMe Web',
+    year: 2026,
+    platform: 'Web · Static',
+    stack: 'Web Audio API · BroadcastChannel · NTP Sync',
+    summary: 'ShareMe 的纯前端静态复刻版。输入相同的 4 位口令即可在多个浏览器标签页间同步播放，内置演示曲目、NTP 时钟校准与真正的独立左右声道音量控制。',
+    url: '/playground/shareme/',
+    repo: 'https://github.com/microstudent/ShareMe',
+  },
+] as const;
+
 export function isLegacy(p: Post) {
   return p.id.startsWith('legacy/');
 }

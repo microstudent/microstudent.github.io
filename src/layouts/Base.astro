@@ -20,6 +20,7 @@ const nav = [
   { href: '/archives/', label: '文章', match: (p: string) => p.startsWith('/archives') || p.startsWith('/tags') || (!isLegacyPage && /^\/\d{4}\//.test(p)) },
   { href: '/legacy/', label: '旧文', match: (p: string) => p.startsWith('/legacy') || isLegacyPage },
   { href: '/projects/', label: '项目', match: (p: string) => p.startsWith('/projects') },
+  { href: '/playground/', label: 'Playground', match: (p: string) => p.startsWith('/playground') },
   { href: '/about/', label: '关于', match: (p: string) => p.startsWith('/about') },
 ];
 const year = new Date().getFullYear();
