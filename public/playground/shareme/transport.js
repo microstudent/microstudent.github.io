@@ -15,17 +15,25 @@ export class SyncTransport {
     this.hostId = null;
   }
 
-  connect(mode, roomPin, name) {
+  connect(mode, roomPin, name, remoteWsUrl = '') {
     this.disconnect();
     this.mode = mode;
     this.roomPin = roomPin;
 
     if (mode === 'lan') {
       return new Promise((resolve, reject) => {
-        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const ws = new WebSocket(`${proto}//${location.host}`);
+        let wsUrl;
+        if (remoteWsUrl && /^wss?:\/\//i.test(remoteWsUrl)) {
+          const u = new URL(remoteWsUrl);
+          u.searchParams.set('room', roomPin);
+          wsUrl = u.toString();
+        } else {
+          const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+          wsUrl = `${proto}//${location.host}`;
+        }
+        const ws = new WebSocket(wsUrl);
         this.ws = ws;
-        const timer = setTimeout(() => reject(new Error('WebSocket 连接超时')), 5000);
+        const timer = setTimeout(() => reject(new Error('WebSocket 连接超时')), 6000);
 
         ws.addEventListener('open', () => {
           ws.send(JSON.stringify({ type: 'join', roomPin, name }));
@@ -46,7 +54,13 @@ export class SyncTransport {
         });
         ws.addEventListener('error', () => {
           clearTimeout(timer);
-          reject(new Error('无法连接到局域网信令服务（请先运行 node server.mjs）'));
+          reject(
+            new Error(
+              remoteWsUrl
+                ? `无法连接到远程信令服务：${remoteWsUrl}`
+                : '无法连接到局域网信令服务（请先运行 node server.mjs，或配置 Cloudflare Workers wss:// 地址）'
+            )
+          );
         });
         ws.addEventListener('close', () => {
           this.onMessage({ type: 'disconnected' });

@@ -43,9 +43,9 @@ export const PLAYGROUNDS = [
   {
     name: 'ShareMe Web',
     year: 2026,
-    platform: 'Web · Static',
-    stack: 'Web Audio API · BroadcastChannel · NTP Sync',
-    summary: 'ShareMe 的纯前端静态复刻版。输入相同的 4 位口令即可在多个浏览器标签页间同步播放，内置演示曲目、NTP 时钟校准与真正的独立左右声道音量控制。',
+    platform: 'Web · Cloudflare Workers',
+    stack: 'Web Audio API · Durable Objects · NTP Sync',
+    summary: 'ShareMe 的 Web 重构版。支持任意两台手机/电脑打开页面输入相同 4 位口令跨公网实时同步播放，内置演示曲目、NTP 时钟校准与真正的独立左右声道音量控制。',
     url: '/playground/shareme/',
     repo: 'https://github.com/microstudent/ShareMe',
   },

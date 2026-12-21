@@ -4,6 +4,15 @@ import { SyncTransport } from './transport.js';
 
 const $ = (id) => document.getElementById(id);
 
+// 部署 Cloudflare Workers 后可把 wss://shareme-sync.<subdomain>.workers.dev/ws 填到这里
+// 也支持通过 URL 参数 ?ws=wss://... 动态覆盖
+const DEFAULT_CLOUD_WS_URL = 'wss://shareme-sync.leavesgeek.workers.dev/ws';
+const queryWsUrl = new URLSearchParams(location.search).get('ws') || '';
+const remoteWsUrl = queryWsUrl || DEFAULT_CLOUD_WS_URL || localStorage.getItem('shareme_ws_url') || '';
+if (queryWsUrl && /^wss?:\/\//i.test(queryWsUrl)) {
+  localStorage.setItem('shareme_ws_url', queryWsUrl);
+}
+
 const state = {
   mode: 'lan',
   pin: '',
@@ -298,7 +307,7 @@ function stopLoops() {
 async function joinRoom(pin) {
   $('pairStatus').textContent = `正在加入房间 ${pin}...`;
   try {
-    await transport.connect(state.mode, pin, deviceName);
+    await transport.connect(state.mode, pin, deviceName, remoteWsUrl);
   } catch (err) {
     $('pairStatus').textContent = err.message || '连接失败';
     state.pin = '';
@@ -413,13 +422,17 @@ $('fileInput').addEventListener('change', async (e) => {
   e.target.value = '';
 });
 
-// Auto-switch to pure-frontend BroadcastChannel mode on static hosts (file://, *.github.io, /playground/)
+// Auto-switch to pure-frontend BroadcastChannel mode on static hosts unless a remote WSS URL is configured
 if (
-  location.protocol === 'file:' ||
-  location.hostname.endsWith('github.io') ||
-  location.pathname.includes('/playground/')
+  !remoteWsUrl &&
+  (location.protocol === 'file:' ||
+    location.hostname.endsWith('github.io') ||
+    location.pathname.includes('/playground/'))
 ) {
   setMode('browser');
+} else if (remoteWsUrl) {
+  setMode('lan');
+  $('modeHint').textContent = `已连接云端信令服务（跨公网 / 跨手机实时同步）：${remoteWsUrl}`;
 }
 renderPlaylist();
 updateNowPlayingUI();
