@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head><meta charset="utf-8">
+<style>
+#aipa-douyin-startup{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+  z-index:2147483647;width:max-content;max-width:85%;box-sizing:border-box;
+  padding:14px 18px;border-radius:10px;background:#16181e;color:#fff;
+  text-align:center;font:15px/1.5 system-ui,sans-serif;pointer-events:none}
+[data-aipa-startup-message],#aipa-douyin-startup button{display:none}
+#aipa-douyin-startup button{margin:10px 3px 0;padding:6px 14px;border:0;border-radius:6px;
+  background:#fff;color:#16181e;font:inherit;pointer-events:auto;cursor:pointer}
+html:not([data-aipa-startup-state]) [data-aipa-startup-message="entry"],
+html[data-aipa-startup-state="runtime"] [data-aipa-startup-message="runtime"],
+html[data-aipa-startup-state="entry-error"] [data-aipa-startup-message="entry-error"],
+html[data-aipa-startup-state="runtime-error"] [data-aipa-startup-message="runtime-error"],
+html[data-aipa-startup-state="slow"] [data-aipa-startup-message="slow"],
+html[data-aipa-startup-state$="-error"] #aipa-douyin-reload,
+html[data-aipa-startup-state="slow"] #aipa-douyin-reload,
+html[data-aipa-startup-state="slow"] #aipa-douyin-wait{display:inline-block}
+html[data-aipa-startup-state="waiting"] #aipa-douyin-startup,
+html[data-aipa-startup-state="ready"] #aipa-douyin-startup{display:none}
+</style>
+
+<script data-aipa-douyin-startup>
+(function () {
+  var expectsRuntimeReady = true;
+  var ready = false;
+  var failed = false;
+  var loadedModules = [];
+  var previousReady = window.__AIPA_GAME_RUNTIME_READY__;
+  var timer = window.setTimeout(function () {
+    if (!ready && !failed) setState('slow');
+  }, 20000);
+
+  function setState(state) {
+    document.documentElement.setAttribute('data-aipa-startup-state', state);
+  }
+  function markReady() {
+    if (ready) return;
+    ready = true;
+    window.clearTimeout(timer);
+    window.removeEventListener('error', onError, true);
+    window.removeEventListener('unhandledrejection', onRuntimeError);
+    window.removeEventListener('vite:preloadError', onEntryError);
+    window.removeEventListener('aipa:game-runtime-ready', markReady);
+    document.removeEventListener('load', onModuleLoad, true);
+    setState('ready');
+  }
+  function fail(state, confirmed) {
+    if (ready || (failed && !confirmed)) return;
+    failed = true;
+    window.clearTimeout(timer);
+    setState(state);
+  }
+  function onEntryError() { fail('entry-error'); }
+  function onRuntimeError() { fail('runtime-error'); }
+  function onError(event) {
+    var target = event.target;
+    if (target && (target.tagName === 'SCRIPT' ||
+        (target.tagName === 'LINK' && target.rel === 'modulepreload'))) {
+      onEntryError();
+    } else if (target === window) {
+      onRuntimeError();
+    }
+  }
+  function onModuleLoad(event) {
+    var target = event.target;
+    if (target.tagName === 'SCRIPT' && target.type === 'module') loadedModules.push(target);
+  }
+
+  window.addEventListener('error', onError, true);
+  window.addEventListener('unhandledrejection', onRuntimeError);
+  window.addEventListener('vite:preloadError', onEntryError);
+  window.addEventListener('aipa:game-runtime-ready', markReady);
+  document.addEventListener('load', onModuleLoad, true);
+  document.addEventListener('click', function (event) {
+    if (event.target.id === 'aipa-douyin-reload') window.location.reload();
+    if (event.target.id === 'aipa-douyin-wait') setState('waiting');
+  });
+  try {
+    Object.defineProperty(window, '__AIPA_GAME_RUNTIME_READY__', {
+      configurable: true,
+      get: function () {
+        var callback = previousReady;
+        return function () {
+          markReady();
+          if (typeof callback === 'function') callback.apply(this, arguments);
+        };
+      },
+      set: function (callback) { previousReady = callback; }
+    });
+  } catch (_) {
+    // A host can own a non-configurable callback. The event path is still available.
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!ready && !failed && !document.documentElement.hasAttribute('data-aipa-startup-state')) {
+      setState('runtime');
+    }
+  });
+  window.addEventListener('load', function () {
+    if (ready) return;
+    var modules = document.querySelectorAll('script[type="module"][src]');
+    for (var i = 0; i < modules.length; i++) {
+      if (loadedModules.indexOf(modules[i]) === -1) {
+        fail('entry-error', true);
+        return;
+      }
+    }
+    // A legacy game can finish loading after a nonfatal startup error.
+    if (!expectsRuntimeReady) markReady();
+  });
+}());
+</script>
+<script data-aipa-offline-runtime-stub>(()=>{const g=globalThis;const noop=()=>undefined;const emptyHeaders=Object.freeze({get:()=>null,has:()=>false,entries:()=>[][Symbol.iterator](),keys:()=>[][Symbol.iterator](),values:()=>[][Symbol.iterator]()});const emptyResponse=Object.freeze({ok:false,status:0,statusText:"",type:"error",url:"",redirected:false,body:null,bodyUsed:false,headers:emptyHeaders,arrayBuffer:()=>Promise.resolve(new ArrayBuffer(0)),blob:()=>Promise.resolve(typeof Blob==="function"?new Blob([]):{size:0,type:""}),formData:()=>Promise.resolve(typeof FormData==="function"?new FormData():{}),json:()=>Promise.resolve(null),text:()=>Promise.resolve(""),clone(){return this}});const blockedRequest=()=>Promise.resolve(emptyResponse);const requestName=["fe","tch"].join("");const nativeRequest=typeof g[requestName]==="function"?g[requestName].bind(g):null;const getRequestUrl=(input)=>typeof input==="string"?input:typeof URL==="function"&&input instanceof URL?String(input):input&&input.url;const localRequest=(input,init)=>{if(!nativeRequest)return blockedRequest();try{const base=typeof document==="object"&&document.baseURI?document.baseURI:g.location&&g.location.href;const target=new URL(getRequestUrl(input),base);return target.protocol==="blob:"||(g.location&&target.origin===g.location.origin)?nativeRequest(input,init):blockedRequest()}catch{return blockedRequest()}};function DisabledTransport(){if(!(this instanceof DisabledTransport))return new DisabledTransport();this.readyState=3;this.status=0;this.response=null;this.responseText="";this.bufferedAmount=0;this.protocol="";this.url="";}Object.assign(DisabledTransport,{CONNECTING:0,OPEN:1,CLOSING:2,CLOSED:3,UNSENT:0,OPENED:1,HEADERS_RECEIVED:2,LOADING:3,DONE:4});Object.assign(DisabledTransport.prototype,{open:noop,send:noop,abort:noop,close:noop,addEventListener:noop,removeEventListener:noop,setRequestHeader:noop,getResponseHeader:()=>null,getAllResponseHeaders:()=>"",dispatchEvent:()=>true});g.aipaLocalResourceRequest=g.aipaLocalResourceRequest||localRequest;g.aipaDisabledNetworkRequest=g.aipaDisabledNetworkRequest||blockedRequest;g.AipaDisabledNetworkRequest=g.AipaDisabledNetworkRequest||DisabledTransport;g.aipaDisabledPageNavigation=g.aipaDisabledPageNavigation||noop;g.aipaDisabledRequire=g.aipaDisabledRequire||(()=>({}));g.__aipaDisabledRequire=g.__aipaDisabledRequire||g.aipaDisabledRequire;})();</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>liko-game</title>
+  <script type="module" crossorigin src="./276618458.js"></script>
+</head>
+
+<body style="margin: 0;background-color: #000000;">
+
+<div id="aipa-douyin-startup">
+  <div role="status" aria-live="polite">
+    <span data-aipa-startup-message="entry">正在加载游戏…</span>
+    <span data-aipa-startup-message="runtime">正在启动游戏…</span>
+    <span data-aipa-startup-message="entry-error">游戏文件加载失败</span>
+    <span data-aipa-startup-message="runtime-error">游戏启动失败</span>
+    <span data-aipa-startup-message="slow">游戏加载时间较长</span>
+  </div>
+  <button id="aipa-douyin-reload" type="button">重新加载</button>
+  <button id="aipa-douyin-wait" type="button">继续等待</button>
+</div>
+</body>
+
+</html>

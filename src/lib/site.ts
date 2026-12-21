@@ -41,6 +41,16 @@ export const PROJECTS = [
 
 export const PLAYGROUNDS = [
   {
+    name: '冰封星期五 Friday Night',
+    year: 2026,
+    platform: 'Web · Game',
+    stack: 'HTML5 · Offline Bundle',
+    summary: '休闲小游戏《冰封星期五 Friday Night》。纯静态离线包，浏览器打开即玩。',
+    tip: '提示：点开即可直接游玩，无需安装或登录。',
+    url: '/playground/frozen-friday/',
+    repo: '',
+  },
+  {
     name: '都市摩天楼',
     year: 2026,
     platform: 'Web · Game',
