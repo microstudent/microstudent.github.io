@@ -41,11 +41,22 @@ export const PROJECTS = [
 
 export const PLAYGROUNDS = [
   {
+    name: '都市摩天楼',
+    year: 2026,
+    platform: 'Web · Game',
+    stack: 'HTML5 · Offline Bundle',
+    summary: '致敬经典诺基亚《都市摩天楼》的休闲盖楼小游戏。纯静态离线包，浏览器打开即玩。',
+    tip: '提示：点开即可直接游玩，支持鼠标点击或手机触屏投放楼层，看看你能盖多高。',
+    url: '/playground/city-tower/',
+    repo: '',
+  },
+  {
     name: 'ShareMe Web',
     year: 2026,
     platform: 'Web · Cloudflare Workers',
     stack: 'Web Audio API · Durable Objects · NTP Sync',
     summary: 'ShareMe 的 Web 重构版。支持任意两台手机/电脑打开页面输入相同 4 位口令跨公网实时同步播放，内置演示曲目、NTP 时钟校准与真正的独立左右声道音量控制。',
+    tip: '测试方法：用两台手机或两个浏览器标签页打开「打开演示」，输入相同的 4 位数字口令即可跨设备实时同步播放（由 Cloudflare Workers + Durable Objects 驱动）。',
     url: '/playground/shareme/',
     repo: 'https://github.com/microstudent/ShareMe',
   },

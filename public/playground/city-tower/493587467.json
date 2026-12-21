@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "foundation-contact",
+  "semantic": "建筑模块最底部基座可见水平下沿的中心点，贴地接触位置，排除透明留白，只标一个点。",
+  "space": {
+    "kind": "image-pixel",
+    "width": 277,
+    "height": 234
+  },
+  "geometry": {
+    "kind": "point-set",
+    "points": [138.043,220.038]
+  }
+}

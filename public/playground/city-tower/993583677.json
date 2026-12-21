@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "roof-contact",
+  "semantic": "屋顶最底部水平金色檐口的可见下沿中心点，屋顶落在楼层顶部的实际接触点。排除透明留白，仅一个点。",
+  "space": {
+    "kind": "image-pixel",
+    "width": 360,
+    "height": 160
+  },
+  "geometry": {
+    "kind": "point-set",
+    "points": [179.784,147.265]
+  }
+}

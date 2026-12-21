@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "roof-support",
+  "semantic": "楼层最上方水平顶檐的可见上沿中心点，新的屋顶应贴合此处。排除透明留白，只标一个点。",
+  "space": {
+    "kind": "image-pixel",
+    "width": 278,
+    "height": 234
+  },
+  "geometry": {
+    "kind": "point-set",
+    "points": [138.521,15.843]
+  }
+}

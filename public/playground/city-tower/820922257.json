@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "road-support-line",
+  "semantic": "图片底部灰色道路的上边缘（人行道/道路与绿色草地、围栏底部的分界），作为建筑底部贴地承重线。沿这条水平道路上边缘从左到右标注折线；不要标到黄色围栏顶端，也不要标到图像最下边。",
+  "space": {
+    "kind": "image-pixel",
+    "width": 1088,
+    "height": 1920
+  },
+  "geometry": {
+    "kind": "polyline",
+    "paths": [[13,1761,1074,1761]]
+  }
+}

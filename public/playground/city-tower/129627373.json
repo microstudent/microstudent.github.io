@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "foundation-contact",
+  "semantic": "建筑楼层最底部青色水平基座的可见下沿中心点，实际贴地接触位置。排除透明留白。只标一个底边中心点。",
+  "space": {
+    "kind": "image-pixel",
+    "width": 359,
+    "height": 300
+  },
+  "geometry": {
+    "kind": "point-set",
+    "points": [178.983,284.686]
+  }
+}

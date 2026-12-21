@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "foundation-contact",
+  "semantic": "建筑底部可见石质基座的最下边缘中央接地点，用于首层放到道路上时底边精确接地。",
+  "space": {
+    "kind": "image-pixel",
+    "width": 360,
+    "height": 238
+  },
+  "geometry": {
+    "kind": "point-set",
+    "points": [179.775,226.967]
+  }
+}

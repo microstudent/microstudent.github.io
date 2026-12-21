@@ -18,11 +18,11 @@ import { PLAYGROUNDS } from '../../lib/site';
         </div>
         <h2><a class="title-link" href={p.url}>{p.name}</a></h2>
         <p class="summary">{p.summary}</p>
-        <p class="tip">测试方法：用两台手机或两个浏览器标签页打开「打开演示」，输入相同的 4 位数字口令即可跨设备实时同步播放（由 Cloudflare Workers + Durable Objects 或本地 <code>server.mjs</code> 驱动）。</p>
+        <p class="tip">{p.tip}</p>
         <div class="proj-foot">
           <span class="stack">{p.stack}</span>
           <div class="actions">
-            <a class="src" href={p.repo} target="_blank" rel="noopener">源码</a>
+            {p.repo && <a class="src" href={p.repo} target="_blank" rel="noopener">源码</a>}
             <a class="src primary" href={p.url}>打开演示 →</a>
           </div>
         </div>
