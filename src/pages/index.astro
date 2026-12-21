@@ -1,9 +1,10 @@
 ---
 import Base from '../layouts/Base.astro';
-import { excerpt, getActivePosts, getLegacyPosts, parts, postUrl, PROJECTS, readingMinutes } from '../lib/site';
+import { excerpt, getActivePosts, getLegacyPosts, parts, PLAYGROUNDS, postUrl, PROJECTS, readingMinutes } from '../lib/site';
 
 const activePosts = await getActivePosts();
 const legacyPosts = await getLegacyPosts();
+const featuredGames = PLAYGROUNDS.filter((p) => p.platform.includes('Game'));
 const [latest, ...restPosts] = activePosts;
 const legacyYears = [...new Set(legacyPosts.map((p) => parts(p).year))].sort();
 const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-1)}` : '2015–2018';
@@ -87,6 +88,41 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
       ))}
     </div>
   </section>
+
+  {featuredGames.length > 0 && (
+    <section class="section" aria-labelledby="h-playground">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Playground · Live Embed</span>
+          <h2 class="section-title" id="h-playground">小游戏试玩</h2>
+        </div>
+        <a class="section-more" href="/playground/">全部演示 →</a>
+      </div>
+      <div class="games-grid">
+        {featuredGames.map((g) => (
+          <article class="game-card" data-game-card>
+            <div class="game-head">
+              <div>
+                <h3>{g.name}</h3>
+                <p>{g.summary}</p>
+              </div>
+              <a class="game-open" href={g.url} target="_blank" rel="noopener">新窗口 ↗</a>
+            </div>
+            <div class="game-stage" data-src={g.url} data-title={g.name}>
+              <div class="game-poster">
+                <button class="btn btn-primary game-play-btn" type="button">▶ 点击试玩</button>
+                <span class="game-hint">点击后在当前页面内嵌加载游戏</span>
+              </div>
+            </div>
+            <div class="game-foot">
+              <span class="project-stack">{g.stack}</span>
+              <button class="game-close-btn" type="button" hidden>收起游戏</button>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+  )}
 
   {legacyPosts.length > 0 && (
     <section class="section" aria-labelledby="h-legacy">
@@ -382,6 +418,107 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     border-top: 1px solid var(--border);
   }
 
+  /* 首页内嵌小游戏 */
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .game-card {
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+  }
+  .game-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+  }
+  .game-head h3 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .game-head p {
+    margin: 0.3rem 0 0;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .game-open {
+    font-size: 0.78rem;
+    color: var(--accent);
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .game-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 9 / 14;
+    max-height: 560px;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #090d16;
+    border: 1px solid var(--border);
+  }
+  .game-stage iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #000;
+  }
+  .game-poster {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    background: radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.16), transparent 62%), #090d16;
+    padding: 1rem;
+    text-align: center;
+  }
+  .game-hint {
+    font-size: 0.78rem;
+    color: rgba(203, 213, 225, 0.75);
+  }
+  .game-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-top: 0.85rem;
+  }
+  .game-foot .project-stack {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .game-close-btn {
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 0.25rem 0.7rem;
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+  .game-close-btn:hover {
+    color: var(--ink);
+    border-color: var(--accent-border);
+  }
+
   /* 早期归档独立模块入口 */
   .legacy-banner {
     display: flex;
@@ -423,6 +560,7 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     }
   }
   @media (max-width: 680px) {
+    .games-grid,
     .projects-grid,
     .more-grid {
       grid-template-columns: minmax(0, 1fr);
@@ -436,3 +574,33 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     }
   }
 </style>
+
+<script is:inline>
+  document.querySelectorAll('[data-game-card]').forEach((card) => {
+    const stage = card.querySelector('.game-stage');
+    const poster = card.querySelector('.game-poster');
+    const playBtn = card.querySelector('.game-play-btn');
+    const closeBtn = card.querySelector('.game-close-btn');
+    const src = stage.dataset.src;
+    const title = stage.dataset.title;
+
+    playBtn.addEventListener('click', () => {
+      if (stage.querySelector('iframe')) return;
+      const iframe = document.createElement('iframe');
+      iframe.src = src;
+      iframe.title = title;
+      iframe.loading = 'eager';
+      iframe.allow = 'autoplay; fullscreen';
+      poster.hidden = true;
+      stage.appendChild(iframe);
+      closeBtn.hidden = false;
+    });
+
+    closeBtn.addEventListener('click', () => {
+      const iframe = stage.querySelector('iframe');
+      if (iframe) iframe.remove();
+      poster.hidden = false;
+      closeBtn.hidden = true;
+    });
+  });
+</script>
