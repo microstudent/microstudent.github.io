@@ -249,7 +249,10 @@ function handleTransportMessage(msg) {
     const t3 = performance.now();
     const res = syncEngine.recordSample(msg.t0, msg.t1, msg.t2, t3);
     $('statRtt').textContent = `${res.bestRttMs.toFixed(1)} ms`;
-    $('statOffset').textContent = `${res.offsetMs.toFixed(1)} ms`;
+    // Display human-readable wall-clock difference instead of raw (Unix epoch - performance.now())
+    const wallOffset = res.offsetMs - (Date.now() - t3);
+    const displayOffset = Math.abs(res.offsetMs) > 1e9 ? wallOffset : res.offsetMs;
+    $('statOffset').textContent = `${displayOffset >= 0 ? '+' : ''}${displayOffset.toFixed(1)} ms`;
     return;
   }
 
