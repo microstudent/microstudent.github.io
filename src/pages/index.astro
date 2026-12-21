@@ -472,11 +472,17 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     border: 1px solid var(--border);
   }
   .game-stage iframe {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     border: 0;
     display: block;
     background: #000;
+  }
+  .game-poster[hidden],
+  .game-close-btn[hidden] {
+    display: none !important;
   }
   .game-poster {
     width: 100%;
