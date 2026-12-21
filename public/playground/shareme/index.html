@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ShareMe Web — 近场音乐同步播放器</title>
+    <title>ShareMe Web — 硬件时钟锁相音乐同步播放器</title>
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
@@ -15,8 +15,8 @@
         <div class="brand">
           <div class="logo-dot">♫</div>
           <div>
-            <h1>ShareMe <span class="badge">Web</span></h1>
-            <p class="subtitle">近场音乐同步播放器 · NTP 时钟校准 + 独立双声道</p>
+            <h1>ShareMe <span class="badge">Web v2</span></h1>
+            <p class="subtitle">AudioContext 硬件时钟锁相 · NTP 校时 + 独立双声道</p>
           </div>
         </div>
         <div class="mode-switch" role="group" aria-label="连接模式">
@@ -25,11 +25,11 @@
         </div>
       </header>
 
-      <!-- 配对界面：还原 ShareMe 4 位口令拨号盘 -->
+      <!-- 配对界面 -->
       <section id="pairView" class="card pair-card">
         <div class="pair-header">
           <h2>输入 4 位房间口令</h2>
-          <p id="modeHint">同 Wi-Fi / 热点设备输入相同口令自动配对，先加入者自动成为 Host</p>
+          <p id="modeHint">多台设备输入相同口令自动配对，先加入者自动成为 Host</p>
         </div>
 
         <div class="pin-display" id="pinDisplay" aria-live="polite">
@@ -54,7 +54,7 @@
           <button type="button" data-key="back" class="key-muted">⌫</button>
         </div>
 
-        <p class="status-text" id="pairStatus">提示：可以直接按键盘数字键，输入满 4 位自动进入房间</p>
+        <p class="status-text" id="pairStatus">提示：可直接按键盘数字键，输满 4 位自动进入房间</p>
       </section>
 
       <!-- 播放界面 -->
@@ -78,7 +78,7 @@
             </div>
             <div class="track-info">
               <h2 id="trackTitle">选择一首曲目开始同步播放</h2>
-              <p id="trackArtist">内置演示音轨 · 或上传本地 MP3/WAV/OGG</p>
+              <p id="trackArtist">AudioBuffer 硬件调度 · 零卡顿零 seek 震荡</p>
               <div class="progress-wrap">
                 <span id="currentTime">0:00</span>
                 <input id="seekBar" type="range" min="0" max="100" value="0" step="0.1" />
@@ -92,7 +92,7 @@
             </div>
           </div>
 
-          <!-- 独立双声道音量控制 -->
+          <!-- 独立双声道音量控制 + 本机输出延迟补偿 -->
           <div class="mixer">
             <div class="mixer-head">
               <h3>独立双声道音量控制</h3>
@@ -114,11 +114,17 @@
               <span class="ch-val" id="rightVolVal">100%</span>
               <div class="vu"><div class="vu-bar" id="vuRight"></div></div>
             </div>
+            <div class="latency-row">
+              <span class="ch-label">延迟补偿</span>
+              <input id="latencyOffset" type="range" min="-200" max="200" value="0" step="5" />
+              <span class="ch-val" id="latencyOffsetVal">+0 ms</span>
+              <button id="latencyResetBtn" class="preset-btn" type="button">归零</button>
+            </div>
+            <p class="latency-hint">提示：用「Precision Click Track」节拍器测试，可微调本机 DAC / 蓝牙输出延迟差。</p>
           </div>
         </div>
 
         <aside class="side-stack">
-          <!-- 播放列表与上传 -->
           <div class="card">
             <div class="section-head">
               <h3>播放列表</h3>
@@ -130,7 +136,6 @@
             <ul id="playlist" class="playlist"></ul>
           </div>
 
-          <!-- 同步诊断 -->
           <div class="card diagnostics">
             <h3>实时同步诊断</h3>
             <div class="stats-grid">
@@ -143,12 +148,12 @@
                 <strong id="statOffset">-- ms</strong>
               </div>
               <div class="stat">
-                <span class="stat-label">播放漂移</span>
+                <span class="stat-label">相对漂移</span>
                 <strong id="statDrift">-- ms</strong>
               </div>
               <div class="stat">
-                <span class="stat-label">当前速率</span>
-                <strong id="statRate">1.000×</strong>
+                <span class="stat-label">同步状态</span>
+                <strong id="statSyncState">空闲</strong>
               </div>
             </div>
             <div class="peers-box">

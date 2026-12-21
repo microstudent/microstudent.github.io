@@ -4,8 +4,6 @@ import { SyncTransport } from './transport.js';
 
 const $ = (id) => document.getElementById(id);
 
-// 部署 Cloudflare Workers 后可把 wss://shareme-sync.<subdomain>.workers.dev/ws 填到这里
-// 也支持通过 URL 参数 ?ws=wss://... 动态覆盖
 const DEFAULT_CLOUD_WS_URL = 'wss://shareme-sync.leavesgeek.workers.dev/ws';
 const queryWsUrl = new URLSearchParams(location.search).get('ws') || '';
 const remoteWsUrl = queryWsUrl || DEFAULT_CLOUD_WS_URL || localStorage.getItem('shareme_ws_url') || '';
@@ -25,9 +23,9 @@ const state = {
   anchor: null,
   ntpTimer: null,
   ntpBurstTimers: [],
-  scheduledStartTimer: null,
-  driftTimer: null,
+  healthTimer: null,
   uiTimer: null,
+  consecutiveLargeDrift: 0,
   pingSeq: 0,
   isSeeking: false,
 };
@@ -35,6 +33,12 @@ const state = {
 const syncEngine = new SyncEngine();
 const audioEngine = new AudioEngine();
 const transport = new SyncTransport(handleTransportMessage);
+
+// Restore per-device DAC/Bluetooth hardware latency compensation
+const savedLatency = Number(localStorage.getItem('shareme_latency_ms') || '0');
+if (Number.isFinite(savedLatency)) {
+  audioEngine.setLatencyOffset(savedLatency);
+}
 
 const deviceName = `Web-${navigator.platform?.slice(0, 6) || 'Device'}-${Math.floor(Math.random() * 90 + 10)}`;
 
@@ -58,7 +62,9 @@ function setMode(mode) {
   $('modeBrowserBtn').classList.toggle('active', mode === 'browser');
   $('modeHint').textContent =
     mode === 'lan'
-      ? '同 Wi-Fi / 热点设备输入相同口令自动配对，先加入者自动成为 Host'
+      ? remoteWsUrl
+        ? `已连接云端信令服务（硬件时钟锁相）：${remoteWsUrl}`
+        : '同 Wi-Fi / 热点设备输入相同口令自动配对，先加入者自动成为 Host'
       : '纯前端零后端模式：在同一浏览器打开两个标签页，输入相同 4 位口令即可体验同步';
 }
 
@@ -113,18 +119,23 @@ function updateNowPlayingUI() {
   $('vinylDisc').classList.toggle('playing', playing);
 }
 
+/**
+ * Host publishes a future-scheduled playback anchor.
+ * Both Host and Client lock onto the exact same server timestamp using
+ * AudioBufferSourceNode.start(when, offset).
+ */
 function publishHostState(isPlaying, trackPosSec = null) {
   if (state.role !== 'host' || !state.currentTrack) return;
   const pos = trackPosSec !== null ? trackPosSec : audioEngine.getCurrentTime();
-  // Schedule future playback so Host & Client start at the exact same server timestamp!
-  const leadMs = isPlaying ? Math.max(260, Math.min(550, Math.round((syncEngine.bestRttMs || 100) * 2.5))) : 0;
+  const leadMs = isPlaying
+    ? Math.max(400, Math.min(800, Math.round((syncEngine.bestRttMs || 120) * 3)))
+    : 0;
   const anchor = {
     track: state.currentTrack,
     isPlaying,
     anchorServerTime: syncEngine.toServerNow(performance.now()) + leadMs,
     anchorTrackPos: pos,
     leadMs,
-    playbackRate: 1.0,
     playlist: state.tracks.map(({ id, title, artist, duration, url }) => ({
       id,
       title,
@@ -133,61 +144,48 @@ function publishHostState(isPlaying, trackPosSec = null) {
       url,
     })),
   };
+
   state.anchor = anchor;
+  state.consecutiveLargeDrift = 0;
   window.__sharemeLastState = anchor;
+
   if (!isPlaying) {
-    clearTimeout(state.scheduledStartTimer);
-    audioEngine.pause();
-    audioEngine.seek(pos);
-  } else if (!remoteWsUrl) {
-    // In local LAN / BroadcastChannel mode, server doesn't echo back to sender
-    scheduleAnchorPlayback(anchor);
+    audioEngine.pauseAt(pos);
+  } else if (!(state.mode === 'lan' && remoteWsUrl)) {
+    // In local LAN / BroadcastChannel mode, messages aren't echoed back to sender
+    audioEngine.scheduleAt(anchor.track, anchor.anchorServerTime, anchor.anchorTrackPos, (t) =>
+      syncEngine.toServerNow(t)
+    );
   }
+
   transport.send({ type: 'sync_state', state: anchor });
   updateNowPlayingUI();
 }
 
-function scheduleAnchorPlayback(anchor) {
-  clearTimeout(state.scheduledStartTimer);
-  audioEngine.loadTrack(anchor.track);
-
-  if (!anchor.isPlaying) {
-    audioEngine.pause();
-    audioEngine.seek(anchor.anchorTrackPos || 0);
-    audioEngine.setPlaybackRate(1.0);
-    return;
-  }
-
-  const serverNow = syncEngine.toServerNow(performance.now());
-  const waitMs = anchor.anchorServerTime - serverNow;
-
-  if (waitMs > 15) {
-    audioEngine.pause();
-    audioEngine.seek(anchor.anchorTrackPos || 0);
-    state.scheduledStartTimer = setTimeout(() => {
-      audioEngine.play(anchor.anchorTrackPos || 0);
-    }, waitMs);
-  } else {
-    const expectedPos = syncEngine.computeExpectedPosition(anchor, performance.now());
-    audioEngine.play(expectedPos);
-  }
-}
-
-function applyRemoteAnchor(anchor) {
+function applyAnchor(anchor) {
   if (!anchor || !anchor.track) return;
   state.anchor = anchor;
+  state.consecutiveLargeDrift = 0;
   if (Array.isArray(anchor.playlist) && anchor.playlist.length > 0) {
     state.tracks = anchor.playlist;
   }
   state.currentTrack = anchor.track;
-  scheduleAnchorPlayback(anchor);
+
+  if (anchor.isPlaying) {
+    audioEngine.scheduleAt(anchor.track, anchor.anchorServerTime, anchor.anchorTrackPos || 0, (t) =>
+      syncEngine.toServerNow(t)
+    );
+  } else {
+    audioEngine.pauseAt(anchor.anchorTrackPos || 0);
+  }
   renderPlaylist();
   updateNowPlayingUI();
 }
 
 function selectTrack(track) {
+  audioEngine.ensureContext();
   state.currentTrack = track;
-  audioEngine.loadTrack(track);
+  audioEngine.ensureBuffer(track); // start pre-decoding immediately
   if (state.role === 'host') {
     publishHostState(true, 0);
   } else {
@@ -198,17 +196,15 @@ function selectTrack(track) {
 }
 
 function togglePlayPause() {
+  audioEngine.ensureContext();
   if (!state.currentTrack) {
     state.currentTrack = state.tracks[0];
   }
   const willPlay = !state.anchor?.isPlaying;
-  audioEngine.loadTrack(state.currentTrack);
+  audioEngine.ensureBuffer(state.currentTrack);
   if (state.role === 'host') {
-    // Unlock audio context immediately inside user gesture
-    audioEngine.ensureContext();
     publishHostState(willPlay);
   } else {
-    audioEngine.ensureContext();
     transport.send({ type: 'control', action: willPlay ? 'play' : 'pause' });
   }
 }
@@ -231,10 +227,13 @@ function handleTransportMessage(msg) {
     $('playerView').classList.remove('hidden');
     renderPeers();
     renderPlaylist();
-    if (msg.state) {
-      applyRemoteAnchor(msg.state);
-    }
+    // Pre-decode the first demo track immediately on join so Play is instant
+    audioEngine.ensureBuffer(state.currentTrack);
     startLoops();
+    if (msg.state) {
+      // Wait briefly for the first NTP burst sample before locking in playback
+      setTimeout(() => applyAnchor(msg.state), 350);
+    }
     return;
   }
 
@@ -255,9 +254,8 @@ function handleTransportMessage(msg) {
   }
 
   if (msg.type === 'sync_state') {
-    // In cloud Worker mode, Host also receives the echoed scheduled startAt anchor!
-    if (state.role !== 'host' || remoteWsUrl) {
-      applyRemoteAnchor(msg.state);
+    if (state.role !== 'host' || (state.mode === 'lan' && remoteWsUrl)) {
+      applyAnchor(msg.state);
     }
     return;
   }
@@ -289,38 +287,45 @@ function sendNtpPing() {
 function startLoops() {
   stopLoops();
 
-  // Burst 5 fast NTP pings immediately so clockOffsetMs locks in within < 1 second
-  for (let i = 0; i < 5; i++) {
-    state.ntpBurstTimers.push(setTimeout(sendNtpPing, i * 150));
+  // Burst 6 fast NTP pings immediately so clockOffsetMs locks in right away
+  for (let i = 0; i < 6; i++) {
+    state.ntpBurstTimers.push(setTimeout(sendNtpPing, i * 120));
   }
-  // Then steady low-frequency heartbeat
-  state.ntpTimer = setInterval(sendNtpPing, 2000);
+  state.ntpTimer = setInterval(sendNtpPing, 2500);
 
-  // Tight drift correction loop (200ms) for both Client and (in cloud mode) Host
-  state.driftTimer = setInterval(() => {
-    const shouldAlign = state.anchor?.isPlaying && (state.role === 'client' || remoteWsUrl);
-    if (shouldAlign) {
-      const serverNow = syncEngine.toServerNow(performance.now());
-      if (serverNow < state.anchor.anchorServerTime) {
-        return; // still waiting for scheduled startAt
-      }
-      const localPos = audioEngine.getCurrentTime();
-      const corr = syncEngine.computeCorrection(localPos, state.anchor, performance.now());
-      $('statDrift').textContent = `${corr.driftMs.toFixed(1)} ms`;
-      $('statRate').textContent = `${corr.playbackRate.toFixed(3)}×`;
-      if (corr.action === 'seek') {
-        audioEngine.seek(corr.targetPos);
-        audioEngine.setPlaybackRate(1.0);
-      } else {
-        audioEngine.setPlaybackRate(corr.playbackRate);
-      }
-    } else if (state.role === 'host') {
+  // Gentle health check ONLY (1000ms):
+  // Hardware AudioContext clocks already stay within ~1-3ms/min!
+  // We ONLY reschedule if drift exceeds 150ms for 3 consecutive seconds (e.g. tab slept).
+  state.healthTimer = setInterval(() => {
+    if (!state.anchor?.isPlaying || !audioEngine.isPlaying || audioEngine.isWaitingForStart) {
       $('statDrift').textContent = '0.0 ms';
-      $('statRate').textContent = '1.000×';
+      $('statSyncState').textContent = audioEngine.isWaitingForStart ? '预约起播中' : '空闲';
+      state.consecutiveLargeDrift = 0;
+      return;
     }
-  }, 200);
+    const dur = audioEngine.getDuration();
+    const health = syncEngine.evaluateHealth(
+      audioEngine.getCurrentTime(),
+      state.anchor,
+      performance.now(),
+      dur
+    );
+    $('statDrift').textContent = `${health.driftMs.toFixed(1)} ms`;
+    if (health.action === 'resync') {
+      state.consecutiveLargeDrift++;
+      $('statSyncState').textContent = `偏差观察 (${state.consecutiveLargeDrift}/3)`;
+      if (state.consecutiveLargeDrift >= 3) {
+        state.consecutiveLargeDrift = 0;
+        applyAnchor(state.anchor);
+        $('statSyncState').textContent = '已重锁相';
+      }
+    } else {
+      state.consecutiveLargeDrift = 0;
+      $('statSyncState').textContent = '硬件锁相';
+    }
+  }, 1000);
 
-  // UI progress & VU meters
+  // Smooth UI progress & VU meters
   state.uiTimer = setInterval(() => {
     const cur = audioEngine.getCurrentTime();
     const dur = audioEngine.getDuration() || state.currentTrack?.duration || 0;
@@ -338,14 +343,14 @@ function startLoops() {
 
 function stopLoops() {
   clearInterval(state.ntpTimer);
-  clearInterval(state.driftTimer);
+  clearInterval(state.healthTimer);
   clearInterval(state.uiTimer);
-  clearTimeout(state.scheduledStartTimer);
   for (const t of state.ntpBurstTimers) clearTimeout(t);
   state.ntpBurstTimers = [];
 }
 
 async function joinRoom(pin) {
+  audioEngine.ensureContext(); // unlock audio on user gesture
   $('pairStatus').textContent = `正在加入房间 ${pin}...`;
   try {
     await transport.connect(state.mode, pin, deviceName, remoteWsUrl);
@@ -381,6 +386,13 @@ function setStereo(left, right) {
   });
 }
 
+function setLatencyCompensation(ms) {
+  audioEngine.setLatencyOffset(ms);
+  localStorage.setItem('shareme_latency_ms', String(audioEngine.latencyOffsetMs));
+  $('latencyOffset').value = String(audioEngine.latencyOffsetMs);
+  $('latencyOffsetVal').textContent = `${audioEngine.latencyOffsetMs >= 0 ? '+' : ''}${audioEngine.latencyOffsetMs} ms`;
+}
+
 // Event bindings
 $('modeLanBtn').addEventListener('click', () => setMode('lan'));
 $('modeBrowserBtn').addEventListener('click', () => setMode('browser'));
@@ -401,7 +413,7 @@ $('nextBtn').addEventListener('click', () => switchTrackByDelta(1));
 $('becomeHostBtn').addEventListener('click', () => transport.send({ type: 'become_host' }));
 $('leaveRoomBtn').addEventListener('click', () => {
   stopLoops();
-  audioEngine.pause();
+  audioEngine.pauseAt(0);
   transport.disconnect();
   syncEngine.reset();
   state.pin = '';
@@ -418,7 +430,6 @@ $('seekBar').addEventListener('input', () => {
 $('seekBar').addEventListener('change', (e) => {
   const pos = Number(e.target.value);
   state.isSeeking = false;
-  audioEngine.seek(pos);
   if (state.role === 'host') {
     publishHostState(Boolean(state.anchor?.isPlaying), pos);
   } else {
@@ -432,30 +443,45 @@ document.querySelectorAll('.preset-btn').forEach((btn) => {
   btn.addEventListener('click', () => setStereo(Number(btn.dataset.l), Number(btn.dataset.r)));
 });
 
+$('latencyOffset').addEventListener('input', (e) => {
+  setLatencyCompensation(Number(e.target.value));
+});
+$('latencyOffset').addEventListener('change', () => {
+  if (state.anchor?.isPlaying) {
+    applyAnchor(state.anchor); // cleanly re-lock with new hardware offset
+  }
+});
+$('latencyResetBtn').addEventListener('click', () => {
+  setLatencyCompensation(0);
+  if (state.anchor?.isPlaying) {
+    applyAnchor(state.anchor);
+  }
+});
+
 $('fileInput').addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
+  const id = `local-${Date.now()}`;
+  const ab = await file.arrayBuffer();
+  await audioEngine.setExternalBuffer(id, ab.slice(0));
+
   let url = '';
-  if (state.mode === 'lan') {
+  if (state.mode === 'lan' && !remoteWsUrl) {
     try {
-      const resp = await fetch(`/api/audio?room=${encodeURIComponent(state.roomPin || '0000')}&name=${encodeURIComponent(file.name)}`, {
-        method: 'POST',
-        headers: { 'Content-Type': file.type || 'audio/mpeg' },
-        body: file,
-      });
-      if (!resp.ok) throw new Error('上传失败');
-      const data = await resp.json();
-      url = data.url;
+      const resp = await fetch(
+        `/api/audio?room=${encodeURIComponent(state.roomPin || '0000')}&name=${encodeURIComponent(file.name)}`,
+        { method: 'POST', headers: { 'Content-Type': file.type || 'audio/mpeg' }, body: ab }
+      );
+      if (resp.ok) url = (await resp.json()).url;
     } catch {
-      url = URL.createObjectURL(file);
+      // ignore upload error
     }
-  } else {
-    url = URL.createObjectURL(file);
   }
   const track = {
-    id: `local-${Date.now()}`,
+    id,
     title: file.name.replace(/\.[^.]+$/, ''),
-    artist: state.mode === 'lan' ? '局域网共享音频' : '本地音频（仅本机/同源）',
+    artist: url ? '局域网共享音频' : '本地音频（仅本机播放）',
+    duration: audioEngine.buffers.get(id)?.duration || 0,
     url,
   };
   state.tracks.push(track);
@@ -463,7 +489,8 @@ $('fileInput').addEventListener('change', async (e) => {
   e.target.value = '';
 });
 
-// Auto-switch to pure-frontend BroadcastChannel mode on static hosts unless a remote WSS URL is configured
+// Initialize mode & UI
+setLatencyCompensation(Number.isFinite(savedLatency) ? savedLatency : 0);
 if (
   !remoteWsUrl &&
   (location.protocol === 'file:' ||
@@ -471,9 +498,8 @@ if (
     location.pathname.includes('/playground/'))
 ) {
   setMode('browser');
-} else if (remoteWsUrl) {
+} else {
   setMode('lan');
-  $('modeHint').textContent = `已连接云端信令服务（跨公网 / 跨手机实时同步）：${remoteWsUrl}`;
 }
 renderPlaylist();
 updateNowPlayingUI();

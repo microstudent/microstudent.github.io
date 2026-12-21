@@ -1,12 +1,17 @@
 /**
- * NTP-style RTT clock calibration + Anchor-based smooth drift correction.
+ * NTP-style RTT clock calibration + Anchor timeline math.
  * Pure ES module (works identically in Browser and Node.js).
+ *
+ * First-principles design:
+ * - Quartz oscillators drift only ~10-50 ppm (~1-3 ms/minute).
+ * - With AudioBufferSourceNode.start(when, offset), once two devices start at
+ *   the same server timestamp they stay hardware-locked without aggressive seeking.
  */
 export class SyncEngine {
-  constructor({ maxSamples = 12, deadbandMs = 12, seekThresholdMs = 150 } = {}) {
+  constructor({ maxSamples = 14, deadbandMs = 35, resyncThresholdMs = 150 } = {}) {
     this.maxSamples = maxSamples;
     this.deadbandMs = deadbandMs;
-    this.seekThresholdMs = seekThresholdMs;
+    this.resyncThresholdMs = resyncThresholdMs;
     this.samples = [];
     this.clockOffsetMs = 0; // estimatedServerNow = localNow + clockOffsetMs
     this.bestRttMs = null;
@@ -23,8 +28,8 @@ export class SyncEngine {
   /**
    * Record one NTP ping-pong round trip:
    * - t0: client send time (monotonic ms)
-   * - t1: server receive time (monotonic ms)
-   * - t2: server send time (monotonic ms)
+   * - t1: server receive time (ms)
+   * - t2: server send time (ms)
    * - t3: client receive time (monotonic ms)
    */
   recordSample(t0, t1, t2, t3) {
@@ -54,49 +59,57 @@ export class SyncEngine {
     };
   }
 
-  /** Convert local monotonic ms to estimated server monotonic ms. */
+  /** Convert local monotonic ms to estimated server ms. */
   toServerNow(localNowMs) {
     return localNowMs + this.clockOffsetMs;
   }
 
-  /**
-   * Compute expected track position (seconds) from a playback anchor.
-   */
-  computeExpectedPosition(anchor, localNowMs) {
+  /** Compute expected track position (seconds) from a playback anchor. */
+  computeExpectedPosition(anchor, localNowMs, durationSec = 0) {
     if (!anchor) return 0;
+    const basePos = Math.max(0, anchor.anchorTrackPos || 0);
     if (!anchor.isPlaying) {
-      return Math.max(0, anchor.anchorTrackPos || 0);
+      return durationSec > 0 ? basePos % durationSec : basePos;
     }
     const serverNow = this.toServerNow(localNowMs);
-    const elapsedSec = Math.max(0, (serverNow - anchor.anchorServerTime) / 1000);
-    return Math.max(0, (anchor.anchorTrackPos || 0) + elapsedSec * (anchor.playbackRate || 1));
+    const elapsedSec = (serverNow - anchor.anchorServerTime) / 1000;
+    if (elapsedSec <= 0) {
+      return durationSec > 0 ? basePos % durationSec : basePos;
+    }
+    const raw = basePos + elapsedSec;
+    return durationSec > 0 ? raw % durationSec : raw;
+  }
+
+  /** Circular signed drift (ms) accounting for looping tracks. */
+  computeDriftMs(localPosSec, anchor, localNowMs, durationSec = 0) {
+    if (!anchor || !anchor.isPlaying) {
+      this.lastDriftMs = 0;
+      return 0;
+    }
+    const targetPos = this.computeExpectedPosition(anchor, localNowMs, durationSec);
+    let diff = localPosSec - targetPos;
+    if (durationSec > 0) {
+      if (diff > durationSec / 2) diff -= durationSec;
+      if (diff < -durationSec / 2) diff += durationSec;
+    }
+    this.lastDriftMs = diff * 1000;
+    return this.lastDriftMs;
   }
 
   /**
-   * Decide how the client should adjust playback to match expectedPos.
-   * Returns { action: 'hold' | 'rate' | 'seek', driftMs, targetPos, playbackRate }
+   * Decide whether a hardware reschedule is truly needed (never reacts to tiny noise).
+   * Returns { action: 'hold' | 'resync', driftMs, targetPos }
    */
-  computeCorrection(localPosSec, anchor, localNowMs) {
-    const targetPos = this.computeExpectedPosition(anchor, localNowMs);
-    const driftMs = (localPosSec - targetPos) * 1000;
-    this.lastDriftMs = driftMs;
-
+  evaluateHealth(localPosSec, anchor, localNowMs, durationSec = 0) {
+    const targetPos = this.computeExpectedPosition(anchor, localNowMs, durationSec);
+    const driftMs = this.computeDriftMs(localPosSec, anchor, localNowMs, durationSec);
     if (!anchor || !anchor.isPlaying) {
-      return { action: 'hold', driftMs, targetPos, playbackRate: 1.0 };
+      return { action: 'hold', driftMs: 0, targetPos };
     }
-
-    const absDrift = Math.abs(driftMs);
-    if (absDrift <= this.deadbandMs) {
-      return { action: 'hold', driftMs, targetPos, playbackRate: 1.0 };
-    }
-
-    if (absDrift > this.seekThresholdMs) {
-      return { action: 'seek', driftMs, targetPos, playbackRate: 1.0 };
-    }
-
-    // Smoothly nudge playbackRate (within ±5%) to gently converge without clicks/pops.
-    const adjustment = Math.min(0.05, Math.max(0.01, absDrift / 1000 * 0.5));
-    const playbackRate = driftMs > 0 ? 1 - adjustment : 1 + adjustment;
-    return { action: 'rate', driftMs, targetPos, playbackRate };
+    return {
+      action: Math.abs(driftMs) > this.resyncThresholdMs ? 'resync' : 'hold',
+      driftMs,
+      targetPos,
+    };
   }
 }
