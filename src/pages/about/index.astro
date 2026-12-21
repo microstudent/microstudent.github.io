@@ -1,40 +1,191 @@
 ---
 import Base from '../../layouts/Base.astro';
-import '../../styles/prose.css';
 import { SITE } from '../../lib/site';
+
+const MAIMAI_URL = 'https://maimai.cn/contact/share/card?u=zuwkkwu6awje&_share_channel=copy_link';
+
+const experience = [
+  {
+    period: '2018.12 – 至今',
+    duration: '8 年',
+    company: '字节跳动',
+    role: 'Android 开发工程师 → 全栈工程师',
+    highlight: 'Always day one',
+    detail:
+      '深耕工具软件领域。前期长期负责 Android 客户端与底层能力建设（C / C++ / Kotlin / Java）；2026 年初全面转向全栈开发，借助 AI Agent 的能力打破端与端的边界，主力拓展至 TypeScript 全栈技术栈，独立完成从界面到服务端的完整交付。',
+    tags: ['TypeScript', '全栈开发', 'AI Agent', 'Android', 'C / C++'],
+  },
+  {
+    period: '2016.11 – 2018.11',
+    duration: '2 年',
+    company: '魅族科技',
+    role: 'Android 开发工程师',
+    highlight: '应用商店客户端',
+    detail: '负责魅族应用商店客户端开发，打下扎实的 Android 工程、性能调优与移动端架构基础。',
+    tags: ['Android', 'Java', 'Kotlin', 'C'],
+  },
+];
+
+const stacks = [
+  {
+    group: '全栈与 Web（2026+）',
+    items: ['TypeScript', 'Node.js 生态', '现代前端框架', '全栈工程交付'],
+  },
+  {
+    group: '移动端与底层',
+    items: ['Android', 'Kotlin', 'Java', 'C', 'C++'],
+  },
+  {
+    group: '桌面端小工具',
+    items: ['macOS', 'Swift', 'SwiftUI', 'AppKit'],
+  },
+  {
+    group: 'AI 工作流',
+    items: ['AI Agent', 'Coding Agent', '跨栈协作与自动化'],
+  },
+];
 ---
-<Base title="关于" description="Leaves 的个人博客：在 AI 时代重新思考软件、工作与生活。">
+<Base title="关于" description="Leaves 的个人介绍：十年工具软件与移动端研发经验，2026 年初依托 AI Agent 转向 TypeScript 全栈工程师。">
   <div class="about-wrap">
-    <header class="about-head">
-      <img class="avatar" src="/avatar.jpg" alt="Leaves 的头像" width="84" height="84" />
-      <div>
-        <span class="eyebrow">About</span>
-        <h1>关于我</h1>
+    <section class="profile-card">
+      <div class="profile-top">
+        <img class="avatar" src="/avatar.jpg" alt="Leaves" width="84" height="84" />
+        <div class="profile-id">
+          <span class="eyebrow">About · Profile</span>
+          <h1>Leaves</h1>
+          <p class="tagline">全栈工程师 · 原资深 Android 开发 · AI Agent 实践者</p>
+          <div class="badges">
+            <span class="pill pill-accent">深圳 · 工具软件领域</span>
+            <span class="pill">10 年研发经验</span>
+            <span class="pill">TypeScript / Android</span>
+          </div>
+        </div>
       </div>
-    </header>
 
-    <div class="prose lead">
-      <p>我是 Leaves，一个长期折腾软件的工程师。早些年写 Android 开发笔记，做过界面动效和局域网音乐共享应用；后来用 SwiftUI 和 AppKit 做 macOS 小工具，比如菜单栏日历<a href="/projects/">「岁序」</a>和窗口切换工具 <a href="/projects/">sill</a>。</p>
-      <p>现在这个博客主要用来写 <strong>AI 时代的真实观察、软件工程变革和个人思考</strong>。少一点面面俱到的正确废话，多一点经得起时间检验的判断。</p>
-      <p>2015–2018 年的早期文章没有删，都单独收纳在<a href="/legacy/">「旧文归档」</a>里，留作一段真实的来路。</p>
+      <div class="profile-bio">
+        <p>
+          从 2016 年入行写 Android 开始，十年来一直在做<strong>离用户最近的工具软件</strong>。过去习惯围绕客户端、性能和底层 C/C++ 打磨细节；业余也用 SwiftUI 和 AppKit 写过几个自己天天用的 macOS 小工具（比如菜单栏日历<a href="/projects/">「岁序」</a>和窗口切换工具 <a href="/projects/">sill</a>）。
+        </p>
+        <p>
+          <strong>2026 年初是个分水岭。</strong>我正式转向全栈开发，并在真实业务里深度用起了 AI Agent。很多以前需要跨团队、跨语言慢慢磨的链路，现在借助 Agent 和 TypeScript 技术栈一个人就能跑通。这个博客也因此重新出发：记录我对 AI 时代软件工程、工作方式和生活的真实看法，旧文章则单独收进<a href="/legacy/">「旧文归档」</a>。
+        </p>
+      </div>
+    </section>
 
-      <h2>联系</h2>
-      <p>有想法或想交流，可以在 <a href={SITE.github}>GitHub</a> 找到我，也可以通过 <a href="/rss.xml">RSS</a> 订阅新文章。</p>
-    </div>
+    <section class="about-sec" aria-labelledby="h-exp">
+      <div class="sec-head">
+        <span class="eyebrow">Experience</span>
+        <h2 class="section-title" id="h-exp">职业经历</h2>
+      </div>
+
+      <div class="timeline">
+        {experience.map((item) => (
+          <article class="exp-card">
+            <div class="exp-meta">
+              <span class="num exp-period">{item.period}</span>
+              <span class="pill">{item.duration}</span>
+            </div>
+            <div class="exp-body">
+              <div class="exp-title-row">
+                <h3>{item.company}</h3>
+                <span class="exp-highlight">{item.highlight}</span>
+              </div>
+              <p class="exp-role">{item.role}</p>
+              <p class="exp-detail">{item.detail}</p>
+              <div class="exp-tags">
+                {item.tags.map((t) => <span class="pill">{t}</span>)}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="about-sec" aria-labelledby="h-stack">
+      <div class="sec-head">
+        <span class="eyebrow">Tech Stack</span>
+        <h2 class="section-title" id="h-stack">技术栈</h2>
+      </div>
+
+      <div class="stack-grid">
+        {stacks.map((s) => (
+          <div class="stack-card">
+            <h3>{s.group}</h3>
+            <div class="stack-items">
+              {s.items.map((it) => <span class="pill">{it}</span>)}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="about-sec" aria-labelledby="h-edu">
+      <div class="sec-head">
+        <span class="eyebrow">Education</span>
+        <h2 class="section-title" id="h-edu">教育背景</h2>
+      </div>
+
+      <div class="edu-card">
+        <div>
+          <h3>广东工业大学</h3>
+          <p>计算机科学与技术 · 本科</p>
+        </div>
+        <span class="num edu-year">2013 – 2017</span>
+      </div>
+    </section>
+
+    <section class="about-sec" aria-labelledby="h-contact">
+      <div class="sec-head">
+        <span class="eyebrow">Connect</span>
+        <h2 class="section-title" id="h-contact">找到我</h2>
+      </div>
+
+      <div class="links-grid">
+        <a class="link-card" href={SITE.github}>
+          <strong>GitHub</strong>
+          <span>开源项目与代码 →</span>
+        </a>
+        <a class="link-card" href={MAIMAI_URL} rel="noopener noreferrer" target="_blank">
+          <strong>脉脉</strong>
+          <span>职业主页与交流 →</span>
+        </a>
+        <a class="link-card" href="/rss.xml">
+          <strong>RSS</strong>
+          <span>订阅博客更新 →</span>
+        </a>
+      </div>
+    </section>
   </div>
 </Base>
 
 <style>
   .about-wrap {
-    max-width: var(--measure);
+    max-width: 52rem;
     margin: 0 auto;
   }
-  .about-head {
+
+  .profile-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: clamp(1.6rem, 3.5vw, 2.4rem);
+    box-shadow: var(--shadow-md);
+    position: relative;
+    overflow: hidden;
+  }
+  .profile-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), #0ea5e9, transparent);
+    opacity: 0.75;
+  }
+  .profile-top {
     display: flex;
     align-items: center;
     gap: 1.5rem;
-    margin-bottom: 2.5rem;
-    padding-bottom: 2rem;
+    padding-bottom: 1.65rem;
     border-bottom: 1px solid var(--border);
   }
   .avatar {
@@ -46,21 +197,225 @@ import { SITE } from '../../lib/site';
     display: block;
     flex-shrink: 0;
   }
-  .about-head h1 {
+  .profile-id h1 {
     font-family: var(--serif);
-    font-size: var(--step-4);
+    font-size: clamp(1.85rem, 1.4rem + 1.4vw, 2.4rem);
     font-weight: 600;
-    line-height: 1.2;
+    line-height: 1.15;
     margin: 0.25rem 0 0;
   }
-  .lead > p:first-child {
-    font-size: 1.15rem;
-    line-height: 1.85;
+  .tagline {
+    margin: 0.45rem 0 0.85rem;
+    color: var(--ink-soft);
+    font-size: 0.98rem;
   }
-  @media (max-width: 640px) {
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .profile-bio {
+    margin-top: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    font-size: 1.02rem;
+    line-height: 1.85;
+    color: var(--ink-soft);
+  }
+  .profile-bio p {
+    margin: 0;
+  }
+  .profile-bio strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .profile-bio a {
+    color: var(--accent);
+  }
+
+  .about-sec {
+    margin-top: clamp(2.5rem, 6vw, 3.75rem);
+  }
+  .sec-head {
+    margin-bottom: 1.15rem;
+  }
+  .sec-head .section-title {
+    margin-top: 0.2rem;
+    font-size: var(--step-2);
+  }
+
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .exp-card {
+    display: grid;
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+    gap: 1rem 1.5rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.4rem 1.55rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .exp-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    padding-top: 0.15rem;
+  }
+  .exp-period {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+  .exp-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.35rem 1rem;
+  }
+  .exp-body h3 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .exp-highlight {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .exp-role {
+    margin: 0.25rem 0 0;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--accent);
+  }
+  .exp-detail {
+    margin: 0.75rem 0 1rem;
+    font-size: 0.94rem;
+    line-height: 1.75;
+    color: var(--ink-soft);
+  }
+  .exp-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .stack-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.35rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .stack-card h3 {
+    margin: 0 0 0.85rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .stack-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .edu-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .edu-card h3 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+  .edu-card p {
+    margin: 0.2rem 0 0;
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+  .edu-year {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .links-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+  .link-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    text-decoration: none;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1.1rem 1.25rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .link-card:hover {
+    border-color: var(--accent-border);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+    color: inherit;
+  }
+  .link-card strong {
+    font-family: var(--serif);
+    font-size: 1.12rem;
+    color: var(--ink);
+  }
+  .link-card:hover strong {
+    color: var(--accent);
+  }
+  .link-card span {
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  @media (max-width: 720px) {
+    .profile-top {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1rem;
+    }
     .avatar {
-      width: 64px;
-      height: 64px;
+      width: 68px;
+      height: 68px;
+    }
+    .exp-card {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .exp-meta {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.65rem;
+    }
+    .stack-grid,
+    .links-grid {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
