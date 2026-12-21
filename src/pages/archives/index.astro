@@ -1,44 +1,69 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PostList from '../../components/PostList.astro';
-import { getPosts, tagSlug } from '../../lib/site';
+import { getActivePosts, getLegacyPosts, tagSlug } from '../../lib/site';
 
-const posts = await getPosts();
+const posts = await getActivePosts();
+const legacyPosts = await getLegacyPosts();
 const tags = new Map<string, number>();
 for (const p of posts) for (const t of p.data.tags) tags.set(t, (tags.get(t) ?? 0) + 1);
 const sorted = [...tags].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 ---
-<Base title="文章" description={`全部 ${posts.length} 篇文章，按年份排列。`}>
-  <header class="railed page-head">
-    <div class="rail"></div>
-    <div class="body">
-      <h1>文章</h1>
-      <p>全部 {posts.length} 篇，按年份排列。</p>
+<Base title="文章" description={`AI 时代的思考与实践，共 ${posts.length} 篇文章。`}>
+  <header class="page-head">
+    <span class="eyebrow">Writing · AI Era</span>
+    <h1>文章</h1>
+    <p>记录 AI 时代的观察、思考与工程实践，目前共 <strong class="num">{posts.length}</strong> 篇。</p>
+    {sorted.length > 0 && (
       <ul class="tag-list">
         {sorted.map(([t, n]) => <li><a href={`/tags/${tagSlug(t)}/`}>{t}<span class="n num">{n}</span></a></li>)}
       </ul>
-    </div>
+    )}
   </header>
-  <PostList posts={posts} showExcerpt={false} />
+
+  <PostList posts={posts} showExcerpt />
+
+  {legacyPosts.length > 0 && (
+    <aside class="legacy-note">
+      <div>
+        <span class="eyebrow">Archive · 2015–2018</span>
+        <h2>想翻看早期的 Android 与 Java 笔记？</h2>
+        <p>过去的 {legacyPosts.length} 篇旧文已移至独立的「旧文」归档模块，所有历史链接保持有效。</p>
+      </div>
+      <a class="legacy-link" href="/legacy/">前往旧文存档 →</a>
+    </aside>
+  )}
 </Base>
-<style is:global>
-  .page-head {
-    margin-bottom: 3rem;
+
+<style>
+  .legacy-note {
+    margin-top: 3.5rem;
+    padding: 1.4rem 1.6rem;
+    border-radius: var(--radius);
+    border: 1px dashed var(--border-strong);
+    background: var(--bg-subtle);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
   }
-  .page-head h1 {
+  .legacy-note h2 {
+    margin: 0.3rem 0 0.35rem;
     font-family: var(--serif);
-    font-size: var(--step-4);
+    font-size: 1.25rem;
     font-weight: 600;
-    line-height: 1.25;
+  }
+  .legacy-note p {
     margin: 0;
-  }
-  .page-head p {
-    margin: 0.75rem 0 1rem;
     color: var(--muted);
+    font-size: 0.92rem;
   }
-  .page-head .n {
-    margin-left: 0.3em;
-    font-size: 0.85em;
-    opacity: 0.7;
+  .legacy-link {
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.9rem;
+    color: var(--accent);
+    white-space: nowrap;
   }
 </style>

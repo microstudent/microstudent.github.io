@@ -2,62 +2,96 @@
 import { render } from 'astro:content';
 import Base from '../../../../../layouts/Base.astro';
 import '../../../../../styles/prose.css';
-import { excerpt, getPosts, isoDate, parts, postUrl, readingMinutes, tagSlug, type Post } from '../../../../../lib/site';
+import { excerpt, getPosts, isLegacy, isoDate, parts, postUrl, readingMinutes, tagSlug, type Post } from '../../../../../lib/site';
 
 export async function getStaticPaths() {
-  const posts = await getPosts();
-  return posts.map((post, i) => {
-    const { y, m, d } = parts(post);
-    return {
-      params: { year: y, month: m, day: d, slug: post.data.slug },
-      props: { post, newer: posts[i - 1], older: posts[i + 1] },
-    };
-  });
+  const all = await getPosts();
+  const active = all.filter((p) => !isLegacy(p));
+  const legacy = all.filter((p) => isLegacy(p));
+
+  const mapGroup = (list: Post[]) =>
+    list.map((post, i) => {
+      const { y, m, d } = parts(post);
+      return {
+        params: { year: y, month: m, day: d, slug: post.data.slug },
+        props: { post, newer: list[i - 1], older: list[i + 1], legacyFlag: isLegacy(post) },
+      };
+    });
+
+  return [...mapGroup(active), ...mapGroup(legacy)];
 }
 
-interface Props { post: Post; newer?: Post; older?: Post; }
-const { post, newer, older } = Astro.props;
+interface Props { post: Post; newer?: Post; older?: Post; legacyFlag: boolean; }
+const { post, newer, older, legacyFlag } = Astro.props;
 const { Content } = await render(post);
 const { y, m, d } = parts(post);
 const age = new Date().getFullYear() - Number(y);
 ---
-<Base title={post.data.title} description={excerpt(post, 140)} type="article" published={isoDate(post)}>
+<Base title={post.data.title} description={excerpt(post, 140)} type="article" published={isoDate(post)} isLegacyPage={legacyFlag}>
+  <div class="progress-bar" aria-hidden="true"><span></span></div>
+
   <article class="post">
-    <header class="railed">
-      <div class="rail meta">
-        <time class="num" datetime={isoDate(post)}>{y} 年 {Number(m)} 月 {Number(d)} 日</time>
-        <span>约 {readingMinutes(post)} 分钟</span>
-        {post.data.tags.length > 0 && (
-          <ul class="tag-list">
-            {post.data.tags.map((t) => <li><a href={`/tags/${tagSlug(t)}/`}>{t}</a></li>)}
-          </ul>
+    <header class="post-head">
+      <div class="post-meta">
+        {legacyFlag ? (
+          <a class="pill" href="/legacy/">早期存档 · {y}</a>
+        ) : (
+          <a class="pill pill-accent" href="/archives/">AI Era</a>
         )}
+        <time class="num" datetime={isoDate(post)}>{y}-{m}-{d}</time>
+        <span class="sep">·</span>
+        <span>约 {readingMinutes(post)} 分钟阅读</span>
       </div>
-      <div class="body">
-        <h1>{post.data.title}</h1>
-        {age >= 5 && (
-          <p class="aged">这篇写于 {y} 年，距今 {age} 年。文中的库版本和系统行为可能已经变了，动手前先查当前文档。</p>
-        )}
-      </div>
+      <h1>{post.data.title}</h1>
+      {post.data.tags.length > 0 && (
+        <ul class="tag-list post-tags">
+          {post.data.tags.map((t) => <li><a href={`/tags/${tagSlug(t)}/`}>{t}</a></li>)}
+        </ul>
+      )}
+      {(legacyFlag || age >= 5) && (
+        <p class="aged">
+          这篇文章归档于 {y} 年（距今 {age} 年），属于早期的技术记录。文中的库版本、接口和系统行为可能已经过时，动手前请查阅最新文档。
+        </p>
+      )}
     </header>
-    <div class="railed">
-      <div class="rail"></div>
-      <div class="body prose">
-        <Content />
-      </div>
+
+    <div class="post-body prose">
+      <Content />
     </div>
   </article>
 
-  <nav class="pager railed" aria-label="相邻文章">
-    <div class="rail"></div>
-    <div class="body">
-      {older && <a class="prev" href={postUrl(older)}><span>上一篇</span>{older.data.title}</a>}
-      {newer && <a class="next" href={postUrl(newer)}><span>下一篇</span>{newer.data.title}</a>}
-    </div>
-  </nav>
+  {(older || newer) && (
+    <nav class="pager" aria-label="相邻文章">
+      {older ? (
+        <a class="pager-card prev" href={postUrl(older)}>
+          <span>← 上一篇</span>
+          <strong>{older.data.title}</strong>
+        </a>
+      ) : <div />}
+      {newer && (
+        <a class="pager-card next" href={postUrl(newer)}>
+          <span>下一篇 →</span>
+          <strong>{newer.data.title}</strong>
+        </a>
+      )}
+    </nav>
+  )}
 </Base>
 
 <script>
+  // 阅读进度条
+  const bar = document.querySelector<HTMLElement>('.progress-bar span');
+  if (bar) {
+    const update = () => {
+      const h = document.documentElement;
+      const max = h.scrollHeight - h.clientHeight;
+      const pct = max > 0 ? Math.min(100, Math.max(0, (h.scrollTop / max) * 100)) : 0;
+      bar.style.width = `${pct}%`;
+    };
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+  }
+
   // 旧图床有不少已失效：把加载失败的图片换成一行说明，保留原地址
   function mark(img: HTMLImageElement) {
     const note = document.createElement('a');
@@ -75,79 +109,110 @@ const age = new Date().getFullYear() - Number(y);
 </script>
 
 <style>
-  .post header {
+  .progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 60;
+    pointer-events: none;
+  }
+  .progress-bar span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--accent), #0ea5e9);
+  }
+
+  .post {
+    max-width: var(--measure);
+    margin: 0 auto;
+  }
+  .post-head {
     margin-bottom: 2.75rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
   }
-  .meta {
+  .post-meta {
     display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-  }
-  .meta .tag-list {
-    margin-top: 0.5rem;
-    flex-direction: column;
-    gap: 0.1rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 0.65rem;
+    font-size: var(--step--1);
+    color: var(--muted);
+    margin-bottom: 1.15rem;
   }
   h1 {
     font-family: var(--serif);
-    font-size: var(--step-3);
+    font-size: clamp(1.9rem, 1.4rem + 1.8vw, 2.65rem);
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.3;
+    letter-spacing: -0.02em;
     margin: 0;
     text-wrap: balance;
   }
+  .post-tags {
+    margin-top: 1.25rem;
+  }
   .aged {
-    margin: 1.25rem 0 0;
-    padding: 0.6rem 0 0.6rem 1rem;
-    border-left: 2px solid var(--accent);
+    margin: 1.5rem 0 0;
+    padding: 0.85rem 1.1rem;
+    border: 1px solid var(--accent-border);
+    background: var(--accent-soft);
+    border-radius: var(--radius-sm);
     color: var(--ink-soft);
-    font-size: 0.9375rem;
-    line-height: 1.7;
+    font-size: 0.9rem;
+    line-height: 1.65;
   }
+
   .pager {
-    margin-top: 4.5rem;
-  }
-  .pager .body {
+    max-width: var(--measure);
+    margin: 4rem auto 0;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2rem;
-    border-top: 1px solid var(--ink);
-    padding-top: 1.25rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
   }
-  .pager a {
+  .pager-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.1rem 1.25rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
     text-decoration: none;
-    font-family: var(--serif);
-    font-weight: 600;
-    line-height: 1.5;
+    box-shadow: var(--shadow-sm);
   }
-  .pager a span {
-    display: block;
-    font-family: var(--sans);
-    font-weight: 400;
-    font-size: var(--step--1);
+  .pager-card:hover {
+    border-color: var(--accent-border);
+    color: inherit;
+    transform: translateY(-1px);
+  }
+  .pager-card span {
+    font-size: 0.78rem;
     color: var(--muted);
-    margin-bottom: 0.25rem;
   }
-  .pager .next {
-    grid-column: 2;
+  .pager-card strong {
+    font-family: var(--serif);
+    font-size: 1.05rem;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .pager-card:hover strong {
+    color: var(--accent);
+  }
+  .pager-card.next {
     text-align: right;
   }
-  @media (max-width: 760px) {
-    .meta {
-      flex-direction: row;
-      flex-wrap: wrap;
-      gap: 0.25rem 1rem;
+
+  @media (max-width: 680px) {
+    .pager {
+      grid-template-columns: minmax(0, 1fr);
     }
-    .meta .tag-list {
-      margin-top: 0;
-      flex-direction: row;
-    }
-    .pager .body {
-      grid-template-columns: 1fr;
-      gap: 1.25rem;
-    }
-    .pager .next {
-      grid-column: 1;
+    .pager-card.next {
       text-align: left;
     }
   }

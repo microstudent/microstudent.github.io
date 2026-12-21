@@ -1,0 +1,27 @@
+---
+import Base from '../../layouts/Base.astro';
+import PostList from '../../components/PostList.astro';
+import { getLegacyPosts, tagSlug } from '../../lib/site';
+
+const posts = await getLegacyPosts();
+const tags = new Map<string, number>();
+for (const p of posts) for (const t of p.data.tags) tags.set(t, (tags.get(t) ?? 0) + 1);
+const sorted = [...tags].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+---
+<Base title="旧文归档" description={`2015–2018 年的早期笔记归档，共 ${posts.length} 篇。`} isLegacyPage>
+  <header class="page-head">
+    <span class="eyebrow">Legacy Archive · 2015–2018</span>
+    <h1>旧文归档</h1>
+    <p>
+      这里单独存放 2015–2018 年写下的 <strong class="num">{posts.length}</strong> 篇 Android、Java、Hexo 与前端笔记。
+      不少 API 和生态已经过时，但作为曾经的学习轨迹和排查记录完整保留。
+    </p>
+    {sorted.length > 0 && (
+      <ul class="tag-list">
+        {sorted.map(([t, n]) => <li><a href={`/tags/${tagSlug(t)}/`}>{t}<span class="n num">{n}</span></a></li>)}
+      </ul>
+    )}
+  </header>
+
+  <PostList posts={posts} showExcerpt={false} />
+</Base>

@@ -3,33 +3,61 @@ import Base from '../../layouts/Base.astro';
 import '../../styles/prose.css';
 import { SITE } from '../../lib/site';
 ---
-<Base title="关于" description="Leaves 喜欢做能解决日常小问题的软件，这里记录 Android、macOS 小工具和 AI 编程的过程。">
-  <header class="railed page-head">
-    <div class="rail"><img class="avatar" src="/avatar.jpg" alt="Leaves 的头像" width="96" height="96" /></div>
-    <div class="body"><h1>关于</h1></div>
-  </header>
-  <div class="railed">
-    <div class="rail"></div>
-    <div class="body prose lead">
-      <p>我是 Leaves，喜欢做能解决日常小问题的软件。早些年我写 Android 开发笔记，也做过界面动效和局域网音乐共享应用。后来开始用 SwiftUI 和 AppKit 做 macOS 小工具，比如菜单栏日历<a href="/projects/">「岁序」</a>和窗口切换工具 <a href="/projects/">sill</a>。</p>
-      <p>这个博客用来记录做东西的过程。我想继续写桌面应用、开发者工具和 AI 编程，顺手把值得重看的旧文章整理出来。</p>
+<Base title="关于" description="Leaves 的个人博客：在 AI 时代重新思考软件、工作与生活。">
+  <div class="about-wrap">
+    <header class="about-head">
+      <img class="avatar" src="/avatar.jpg" alt="Leaves 的头像" width="84" height="84" />
+      <div>
+        <span class="eyebrow">About</span>
+        <h1>关于我</h1>
+      </div>
+    </header>
+
+    <div class="prose lead">
+      <p>我是 Leaves，一个长期折腾软件的工程师。早些年写 Android 开发笔记，做过界面动效和局域网音乐共享应用；后来用 SwiftUI 和 AppKit 做 macOS 小工具，比如菜单栏日历<a href="/projects/">「岁序」</a>和窗口切换工具 <a href="/projects/">sill</a>。</p>
+      <p>现在这个博客主要用来写 <strong>AI 时代的真实观察、软件工程变革和个人思考</strong>。少一点面面俱到的正确废话，多一点经得起时间检验的判断。</p>
+      <p>2015–2018 年的早期文章没有删，都单独收纳在<a href="/legacy/">「旧文归档」</a>里，留作一段真实的来路。</p>
+
       <h2>联系</h2>
-      <p>有问题或想法，可以在 <a href={SITE.github}>GitHub</a> 上找到我，也可以通过 <a href="/rss.xml">RSS</a> 订阅更新。</p>
+      <p>有想法或想交流，可以在 <a href={SITE.github}>GitHub</a> 找到我，也可以通过 <a href="/rss.xml">RSS</a> 订阅新文章。</p>
     </div>
   </div>
 </Base>
+
 <style>
+  .about-wrap {
+    max-width: var(--measure);
+    margin: 0 auto;
+  }
+  .about-head {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--border);
+  }
   .avatar {
-    width: 96px;
-    height: 96px;
+    width: 84px;
+    height: 84px;
     border-radius: 50%;
+    border: 2px solid var(--bg-elevated);
+    box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-md);
     display: block;
+    flex-shrink: 0;
+  }
+  .about-head h1 {
+    font-family: var(--serif);
+    font-size: var(--step-4);
+    font-weight: 600;
+    line-height: 1.2;
+    margin: 0.25rem 0 0;
   }
   .lead > p:first-child {
-    font-size: 1.1875rem;
+    font-size: 1.15rem;
     line-height: 1.85;
   }
-  @media (max-width: 760px) {
+  @media (max-width: 640px) {
     .avatar {
       width: 64px;
       height: 64px;

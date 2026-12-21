@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PostList from '../../components/PostList.astro';
-import { getPosts } from '../../lib/site';
+import { getPosts, isLegacy } from '../../lib/site';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -9,14 +9,22 @@ export async function getStaticPaths() {
   return tags.map((tag) => ({ params: { tag }, props: { tag, posts: posts.filter((p) => p.data.tags.includes(tag)) } }));
 }
 const { tag, posts } = Astro.props;
+const allLegacy = posts.every((p) => isLegacy(p));
 ---
-<Base title={`#${tag}`} description={`标签「${tag}」下的 ${posts.length} 篇文章。`}>
-  <header class="railed page-head">
-    <div class="rail"><a href="/archives/">全部文章</a></div>
-    <div class="body">
-      <h1>#{tag}</h1>
-      <p>{posts.length} 篇文章</p>
-    </div>
+<Base title={`#${tag}`} description={`标签「${tag}」下的 ${posts.length} 篇文章。`} isLegacyPage={allLegacy}>
+  <header class="page-head">
+    <a class="eyebrow back" href={allLegacy ? '/legacy/' : '/archives/'}>← {allLegacy ? '返回旧文归档' : '返回文章列表'}</a>
+    <h1>#{tag}</h1>
+    <p>共 <strong class="num">{posts.length}</strong> 篇文章</p>
   </header>
   <PostList posts={posts} />
 </Base>
+
+<style>
+  .back {
+    text-decoration: none;
+  }
+  .back:hover {
+    color: var(--accent);
+  }
+</style>

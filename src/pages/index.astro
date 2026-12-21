@@ -1,150 +1,438 @@
 ---
 import Base from '../layouts/Base.astro';
-import YearRuler from '../components/YearRuler.astro';
-import PostList from '../components/PostList.astro';
-import { getPosts, PROJECTS } from '../lib/site';
+import { excerpt, getActivePosts, getLegacyPosts, parts, postUrl, PROJECTS, readingMinutes } from '../lib/site';
 
-const posts = await getPosts();
+const activePosts = await getActivePosts();
+const legacyPosts = await getLegacyPosts();
+const [latest, ...restPosts] = activePosts;
+const legacyYears = [...new Set(legacyPosts.map((p) => parts(p).year))].sort();
+const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-1)}` : '2015–2018';
 ---
 <Base>
-  <section class="hero railed">
-    <div class="rail"><img class="avatar" src="/avatar.jpg" alt="" width="72" height="72" /></div>
-    <div class="body">
-      <h1>记录 Android、macOS 小工具和 AI 编程实践</h1>
-      <p class="lede">写清楚遇到的问题、做过的取舍，以及怎么验证结果。</p>
-      <p class="sub">
-        我是 Leaves。2015 年开始在这里写 Android 笔记，现在做 macOS 小工具，接下来想多写 AI 编程和开发者工具。
-        <a href="/about/">关于我</a>
-      </p>
+  <section class="hero">
+    <div class="hero-top">
+      <img class="avatar" src="/avatar.jpg" alt="Leaves" width="56" height="56" />
+      <span class="pill pill-accent">
+        <span class="dot" aria-hidden="true"></span>
+        AI Era · 持续写作中
+      </span>
+    </div>
+    <h1>在 AI 时代，重新思考<span class="accent-text">软件、工作与生活</span></h1>
+    <p class="lede">
+      我是 Leaves。这里记录我对 AI 演进、软件工程变革与个人工具的真实观察——少一点正确的废话，多一点自己的判断。
+    </p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="/archives/">阅读最新文章</a>
+      <a class="btn btn-ghost" href="/about/">关于我</a>
     </div>
   </section>
 
-  <section class="ruler-wrap" aria-label="按年份的写作记录">
-    <YearRuler posts={posts} />
-  </section>
+  {latest && (
+    <section class="section" aria-labelledby="h-latest">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Latest Essay</span>
+          <h2 class="section-title" id="h-latest">最新文章</h2>
+        </div>
+        <a class="section-more" href="/archives/">全部文章 →</a>
+      </div>
 
-  <section class="block railed" aria-labelledby="h-projects">
-    <div class="rail"><h2 class="section-title" id="h-projects">在做的东西</h2></div>
-    <ul class="body projects">
-      {PROJECTS.map((p) => (
-        <li>
-          <div>
-            <h3><a href={p.url}>{p.name}</a></h3>
-            <p class="meta">{p.platform}<span class="num">，{p.year}</span></p>
+      <a class="featured-card" href={postUrl(latest)}>
+        <div class="featured-meta">
+          <time class="num" datetime={latest.data.date.slice(0, 10)}>{latest.data.date.slice(0, 10)}</time>
+          <span class="sep">·</span>
+          <span>约 {readingMinutes(latest)} 分钟</span>
+          <div class="featured-tags">
+            {latest.data.tags.map((t) => <span class="pill">#{t}</span>)}
           </div>
+        </div>
+        <h3>{latest.data.title}</h3>
+        <p>{excerpt(latest, 140)}</p>
+        <span class="featured-cta">阅读全文 <span aria-hidden="true">→</span></span>
+      </a>
+
+      {restPosts.length > 0 && (
+        <div class="more-grid">
+          {restPosts.slice(0, 4).map((p) => (
+            <a class="mini-card" href={postUrl(p)}>
+              <time class="num" datetime={p.data.date.slice(0, 10)}>{p.data.date.slice(0, 10)}</time>
+              <h3>{p.data.title}</h3>
+              <p>{excerpt(p, 80)}</p>
+            </a>
+          ))}
+        </div>
+      )}
+    </section>
+  )}
+
+  <section class="section" aria-labelledby="h-projects">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Selected Work</span>
+        <h2 class="section-title" id="h-projects">开源项目</h2>
+      </div>
+      <a class="section-more" href="/projects/">查看全部 →</a>
+    </div>
+    <div class="projects-grid">
+      {PROJECTS.map((p) => (
+        <a class="project-card" href={p.url}>
+          <div class="project-top">
+            <span class="pill">{p.platform}</span>
+            <span class="num project-year">{p.year}</span>
+          </div>
+          <h3>{p.name}</h3>
           <p>{p.summary}</p>
-        </li>
+          <span class="project-stack">{p.stack}</span>
+        </a>
       ))}
-    </ul>
+    </div>
   </section>
 
-  <section class="block" aria-labelledby="h-posts">
-    <div class="railed head">
-      <div class="rail"><h2 class="section-title" id="h-posts">文章</h2></div>
-      <p class="body note">2015 到 2018 年的 Android 和 Java 笔记。有些 API 已经过时，排查思路还用得上。</p>
-    </div>
-    <PostList posts={posts} anchors />
-  </section>
+  {legacyPosts.length > 0 && (
+    <section class="section" aria-labelledby="h-legacy">
+      <a class="legacy-banner" href="/legacy/">
+        <div class="legacy-body">
+          <span class="eyebrow">Archive · {legacyRange}</span>
+          <h2 class="section-title" id="h-legacy">早期笔记归档</h2>
+          <p>
+            这里单独收纳了 {legacyRange} 年间的 <strong class="num">{legacyPosts.length}</strong> 篇 Android、Java、Hexo 与前端旧文。部分 API 已过时，但排查思路和当年的记录依然完整保留。
+          </p>
+        </div>
+        <span class="btn btn-ghost legacy-btn">进入旧文存档 →</span>
+      </a>
+    </section>
+  )}
 </Base>
 
 <style>
+  .hero {
+    padding: clamp(1rem, 3vw, 2.25rem) 0 clamp(2.5rem, 6vw, 4rem);
+    max-width: 48rem;
+  }
+  .hero-top {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+  .avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid var(--bg-elevated);
+    box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-sm);
+    display: block;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
   .hero h1 {
     font-family: var(--serif);
     font-weight: 600;
     font-size: var(--step-4);
-    line-height: 1.32;
-    letter-spacing: -0.005em;
+    line-height: 1.24;
+    letter-spacing: -0.025em;
     margin: 0;
     text-wrap: balance;
+  }
+  .accent-text {
+    background: linear-gradient(120deg, var(--accent), #0ea5e9);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
   .lede {
-    font-family: var(--serif);
-    font-size: var(--step-2);
-    line-height: 1.5;
-    color: var(--muted);
-    margin: 0.6rem 0 0;
-    text-wrap: balance;
-  }
-  .avatar {
-    width: 72px;
-    height: 72px;
-    border-radius: 50%;
-    display: block;
-    filter: grayscale(0.15);
-  }
-  .sub {
-    margin: 2rem 0 0;
-    max-width: 34em;
-    color: var(--ink-soft);
-    font-size: 1.0625rem;
-  }
-  .sub a {
-    margin-left: 0.35em;
-    color: var(--accent);
-  }
-  .ruler-wrap {
-    margin-top: clamp(3.5rem, 9vw, 6rem);
-  }
-  .block {
-    margin-top: clamp(4rem, 9vw, 6.5rem);
-  }
-  .projects {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .projects li {
-    display: grid;
-    grid-template-columns: 9rem minmax(0, 1fr);
-    column-gap: 1.5rem;
-    padding: 1.1rem 0 1.2rem;
-    border-top: 1px solid var(--rule);
-  }
-  .projects li:first-child {
-    border-top-color: var(--ink);
-  }
-  .projects h3 {
-    margin: 0;
-    font-family: var(--serif);
-    font-size: var(--step-2);
-    font-weight: 600;
-    line-height: 1.3;
-  }
-  .projects h3 a {
-    text-decoration: none;
-  }
-  .projects .meta {
-    margin: 0.15rem 0 0;
-    font-size: var(--step--1);
-    color: var(--muted);
-  }
-  .projects p {
-    margin: 0;
-    padding-top: 0.35rem;
-    font-size: 1rem;
+    margin: 1.25rem 0 0;
+    font-size: clamp(1.05rem, 1rem + 0.35vw, 1.2rem);
     line-height: 1.75;
     color: var(--ink-soft);
+    max-width: 38em;
   }
-  .head {
-    margin-bottom: 1.75rem;
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 2rem;
   }
-  .note {
-    margin: 0;
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.58rem 1.2rem;
+    border-radius: 999px;
+    font-size: 0.92rem;
+    font-weight: 500;
+    text-decoration: none;
+    border: 1px solid transparent;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  .btn-primary:hover {
+    background: var(--accent);
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-hover);
+  }
+  .btn-ghost {
+    background: var(--bg-elevated);
+    border-color: var(--border-strong);
+    color: var(--ink);
+  }
+  .btn-ghost:hover {
+    border-color: var(--accent-border);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .section {
+    margin-top: clamp(3rem, 7vw, 4.75rem);
+  }
+  .section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.35rem;
+  }
+  .section-head .section-title {
+    margin-top: 0.25rem;
+    font-size: var(--step-2);
+  }
+  .section-more {
+    font-size: 0.875rem;
     color: var(--muted);
-    font-size: 0.9375rem;
-    padding-top: 0.15rem;
+    text-decoration: none;
+    white-space: nowrap;
   }
-  @media (max-width: 760px) {
-    .projects li {
+  .section-more:hover {
+    color: var(--accent);
+  }
+
+  /* 最新文章大卡片 */
+  .featured-card {
+    display: block;
+    text-decoration: none;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: clamp(1.5rem, 3.5vw, 2.25rem);
+    box-shadow: var(--shadow-md);
+    position: relative;
+    overflow: hidden;
+  }
+  .featured-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), #0ea5e9, transparent);
+    opacity: 0.7;
+  }
+  .featured-card:hover {
+    border-color: var(--accent-border);
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+    color: inherit;
+  }
+  .featured-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.65rem;
+    font-size: var(--step--1);
+    color: var(--muted);
+    margin-bottom: 0.9rem;
+  }
+  .featured-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-left: auto;
+  }
+  .featured-card h3 {
+    font-family: var(--serif);
+    font-size: clamp(1.45rem, 1.2rem + 1vw, 2rem);
+    font-weight: 600;
+    line-height: 1.32;
+    letter-spacing: -0.015em;
+    margin: 0;
+    color: var(--ink);
+  }
+  .featured-card:hover h3 {
+    color: var(--accent);
+  }
+  .featured-card p {
+    margin: 0.85rem 0 0;
+    color: var(--ink-soft);
+    font-size: 1rem;
+    line-height: 1.78;
+    max-width: 44em;
+  }
+  .featured-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 1.35rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .more-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .mini-card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.4rem;
+  }
+  .mini-card:hover {
+    border-color: var(--accent-border);
+    transform: translateY(-1px);
+    color: inherit;
+  }
+  .mini-card time {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .mini-card h3 {
+    margin: 0.4rem 0 0;
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .mini-card p {
+    margin: 0.5rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+
+  /* 项目 Bento 网格 */
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .project-card {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.35rem 1.4rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .project-card:hover {
+    border-color: var(--accent-border);
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+    color: inherit;
+  }
+  .project-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .project-year {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .project-card h3 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .project-card:hover h3 {
+    color: var(--accent);
+  }
+  .project-card p {
+    margin: 0.55rem 0 1.1rem;
+    font-size: 0.92rem;
+    line-height: 1.68;
+    color: var(--ink-soft);
+    flex: 1;
+  }
+  .project-stack {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--muted);
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border);
+  }
+
+  /* 早期归档独立模块入口 */
+  .legacy-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem 2rem;
+    text-decoration: none;
+    background: var(--bg-subtle);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    padding: clamp(1.35rem, 3vw, 2rem);
+  }
+  .legacy-banner:hover {
+    border-style: solid;
+    border-color: var(--accent-border);
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-md);
+    color: inherit;
+  }
+  .legacy-body h2 {
+    margin: 0.35rem 0 0.45rem;
+    font-size: var(--step-2);
+    color: var(--ink);
+  }
+  .legacy-body p {
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.72;
+    color: var(--muted);
+    max-width: 42em;
+  }
+  .legacy-btn {
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 900px) {
+    .projects-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 680px) {
+    .projects-grid,
+    .more-grid {
       grid-template-columns: minmax(0, 1fr);
-      row-gap: 0.5rem;
     }
-    .hero .rail {
-      margin-bottom: 1.25rem;
+    .featured-tags {
+      margin-left: 0;
     }
-    .avatar {
-      width: 56px;
-      height: 56px;
+    .legacy-banner {
+      flex-direction: column;
+      align-items: flex-start;
     }
   }
 </style>

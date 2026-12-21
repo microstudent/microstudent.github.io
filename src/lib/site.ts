@@ -4,7 +4,7 @@ export type Post = CollectionEntry<'posts'>;
 
 export const SITE = {
   title: 'Leaves',
-  description: '记录 Android、macOS 小工具和 AI 编程实践，写清楚遇到的问题、做过的取舍，以及怎么验证结果。',
+  description: '在 AI 时代重新思考软件、工作与生活。记录 AI 观察、开发者工具与个人项目，兼存 2015–2018 年的早期笔记。',
   github: 'https://github.com/microstudent',
   since: 2015,
 };
@@ -15,7 +15,7 @@ export const PROJECTS = [
     latin: 'SuiXu',
     year: 2026,
     platform: 'macOS',
-    stack: 'SwiftUI、AppKit',
+    stack: 'SwiftUI · AppKit',
     summary: '菜单栏日历。公历、农历、节气和节假日放在同一个弹窗里，点一下菜单栏就能看到。',
     url: 'https://github.com/microstudent/SuiXu',
   },
@@ -24,7 +24,7 @@ export const PROJECTS = [
     latin: 'sill',
     year: 2026,
     platform: 'macOS',
-    stack: 'Swift、AppKit、SwiftUI',
+    stack: 'Swift · AppKit · SwiftUI',
     summary: '窗口切换工具。鼠标靠边展开侧栏，键盘直接搜索窗口标题，支持拼音匹配。',
     url: 'https://github.com/microstudent/sill',
   },
@@ -33,11 +33,15 @@ export const PROJECTS = [
     latin: 'ShareMe',
     year: 2017,
     platform: 'Android',
-    stack: 'Java、Wi‑Fi Direct、RTSP',
+    stack: 'Java · Wi‑Fi Direct · RTSP',
     summary: '面对面音乐共享。用 Wi‑Fi Direct 组网，一台手机做 RTSP 服务端，其余设备同步播放进度和歌单。',
     url: 'https://github.com/microstudent/ShareMe',
   },
 ] as const;
+
+export function isLegacy(p: Post) {
+  return p.id.startsWith('legacy/');
+}
 
 export function parts(p: Post) {
   const [d, t] = p.data.date.split(' ');
@@ -58,6 +62,16 @@ export function isoDate(p: Post) {
 export async function getPosts() {
   const all = await getCollection('posts');
   return all.sort((a, b) => (a.data.date < b.data.date ? 1 : -1));
+}
+
+export async function getActivePosts() {
+  const all = await getPosts();
+  return all.filter((p) => !isLegacy(p));
+}
+
+export async function getLegacyPosts() {
+  const all = await getPosts();
+  return all.filter((p) => isLegacy(p));
 }
 
 /** 取 <!-- more --> 之前（或第一段）的纯文本作为摘要 */

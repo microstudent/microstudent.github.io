@@ -1,5 +1,5 @@
 ---
-import { excerpt, parts, postUrl, type Post } from '../lib/site';
+import { excerpt, parts, postUrl, readingMinutes, type Post } from '../lib/site';
 
 interface Props { posts: Post[]; anchors?: boolean; showExcerpt?: boolean; }
 const { posts, anchors = false, showExcerpt = true } = Astro.props;
@@ -14,18 +14,26 @@ for (const p of posts) {
 ---
 <div class="post-list">
   {groups.map(([year, ps]) => (
-    <section class="year-group railed" id={anchors ? `y${year}` : undefined} aria-labelledby={`h-${year}`}>
-      <h3 class="rail yr num" id={`h-${year}`}>{year}</h3>
-      <ol class="body">
+    <section class="year-group" id={anchors ? `y${year}` : undefined} aria-labelledby={`h-${year}`}>
+      <div class="yr-head">
+        <h3 class="yr num" id={`h-${year}`}>{year}</h3>
+        <span class="yr-count num">{ps.length} 篇</span>
+      </div>
+      <ol class="cards">
         {ps.map((p) => {
           const { m, d } = parts(p);
           return (
             <li>
-              <a href={postUrl(p)}>
-                <span class="t">{p.data.title}</span>
-                {showExcerpt && <span class="x">{excerpt(p)}</span>}
+              <a class="row-card" href={postUrl(p)}>
+                <div class="row-main">
+                  <span class="t">{p.data.title}</span>
+                  {showExcerpt && <span class="x">{excerpt(p, 110)}</span>}
+                </div>
+                <div class="row-meta">
+                  <time class="num" datetime={p.data.date.slice(0, 10)}>{String(Number(m)).padStart(2, '0')}-{String(Number(d)).padStart(2, '0')}</time>
+                  <span class="read">{readingMinutes(p)} 分钟</span>
+                </div>
               </a>
-              <time class="num" datetime={p.data.date.slice(0, 10)}>{Number(m)} 月 {Number(d)} 日</time>
             </li>
           );
         })}
@@ -38,65 +46,91 @@ for (const p of posts) {
   .year-group + .year-group {
     margin-top: 2.5rem;
   }
+  .yr-head {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+  }
   .yr {
     margin: 0;
     font-size: var(--step-2);
-    font-weight: 400;
+    font-weight: 600;
     color: var(--ink);
     line-height: 1.1;
-    padding-top: 0.15rem !important;
-    font-variation-settings: 'opsz' 40;
   }
-  ol {
+  .yr-count {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .cards {
     list-style: none;
     margin: 0;
     padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
   }
-  li {
+  .row-card {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: 1.5rem;
-    align-items: baseline;
-    padding: 0.85rem 0;
-    border-top: 1px solid var(--rule);
-  }
-  li:first-child {
-    border-top-color: var(--ink);
-  }
-  li a {
+    align-items: center;
     text-decoration: none;
-    display: block;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 1rem 1.25rem;
+    box-shadow: var(--shadow-sm);
+  }
+  .row-card:hover {
+    border-color: var(--accent-border);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-1px);
+    color: inherit;
   }
   .t {
     display: block;
     font-family: var(--serif);
     font-size: 1.125rem;
     font-weight: 600;
-    line-height: 1.5;
+    line-height: 1.45;
     color: var(--ink);
   }
-  li a:hover .t {
+  .row-card:hover .t {
     color: var(--accent);
   }
   .x {
     display: block;
-    margin-top: 0.2rem;
+    margin-top: 0.3rem;
     color: var(--muted);
-    font-size: 0.9375rem;
-    line-height: 1.7;
+    font-size: 0.9rem;
+    line-height: 1.62;
   }
-  time {
-    color: var(--muted);
-    font-size: 0.9375rem;
+  .row-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.15rem;
     white-space: nowrap;
+    color: var(--muted);
+    font-size: 0.8rem;
   }
-  @media (max-width: 760px) {
-    li {
+  .read {
+    font-size: 0.74rem;
+    opacity: 0.75;
+  }
+  @media (max-width: 680px) {
+    .row-card {
       grid-template-columns: minmax(0, 1fr);
+      gap: 0.45rem;
+      padding: 0.95rem 1rem;
     }
-    time {
+    .row-meta {
+      flex-direction: row;
+      align-items: center;
+      gap: 0.75rem;
       order: -1;
-      font-size: var(--step--1);
     }
   }
 </style>

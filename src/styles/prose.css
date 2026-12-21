@@ -2,7 +2,7 @@
 
 .prose {
   font-size: 1.0625rem;
-  line-height: 1.9;
+  line-height: 1.92;
   color: var(--ink);
   overflow-wrap: break-word;
 }
@@ -18,7 +18,7 @@
 .prose pre,
 .prose table,
 .prose figure {
-  margin: 0 0 1.25em;
+  margin: 0 0 1.35em;
 }
 
 .prose h1,
@@ -27,20 +27,25 @@
 .prose h4 {
   font-family: var(--serif);
   font-weight: 600;
-  line-height: 1.45;
+  line-height: 1.4;
   color: var(--ink);
-  scroll-margin-top: 1.5rem;
+  letter-spacing: -0.01em;
+  scroll-margin-top: 5rem;
 }
-/* 旧文章里正文也用了一级标题，降一档处理 */
+
 .prose h1,
 .prose h2 {
   font-size: var(--step-2);
-  margin: 2.4em 0 0.8em;
+  margin: 2.4em 0 0.85em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--border);
 }
+
 .prose h3 {
   font-size: var(--step-1);
   margin: 2em 0 0.6em;
 }
+
 .prose h4,
 .prose h5,
 .prose h6 {
@@ -54,6 +59,7 @@
 
 .prose strong {
   font-weight: 600;
+  color: var(--ink);
 }
 
 .prose ul,
@@ -61,21 +67,27 @@
   padding-left: 1.4em;
 }
 .prose li + li {
-  margin-top: 0.3em;
+  margin-top: 0.35em;
 }
 .prose li > ul,
 .prose li > ol {
-  margin: 0.3em 0 0;
+  margin: 0.35em 0 0;
 }
 .prose li::marker {
-  color: var(--muted);
+  color: var(--accent);
 }
 
 .prose blockquote {
-  margin-left: 0;
-  padding: 0.1em 0 0.1em 1.1em;
-  border-left: 2px solid var(--rule);
+  margin: 1.6em 0;
+  padding: 0.95em 1.25em;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   color: var(--ink-soft);
+  box-shadow: var(--shadow-sm);
 }
 .prose blockquote p:last-child {
   margin-bottom: 0;
@@ -84,14 +96,15 @@
 .prose hr {
   border: 0;
   height: 1px;
-  background: var(--rule);
-  margin: 2.5em 0;
+  background: var(--border);
+  margin: 2.75em 0;
 }
 
 .prose img {
   display: block;
-  margin: 1.5em 0;
-  border-radius: 3px;
+  margin: 1.75em 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
   max-height: 70vh;
   width: auto;
 }
@@ -99,9 +112,10 @@
 .img-gone {
   display: block;
   margin: 1.25em 0;
-  padding: 0.75em 1em;
-  background: var(--paper-sunk);
-  border-radius: 3px;
+  padding: 0.85em 1.1em;
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
   color: var(--muted) !important;
   font-size: var(--step--1);
   line-height: 1.6;
@@ -112,25 +126,31 @@
 /* 代码 */
 .prose code {
   font-family: var(--mono);
-  font-size: 0.86em;
+  font-size: 0.85em;
   font-variant-ligatures: none;
 }
 .prose :not(pre) > code {
   background: var(--code-bg);
-  padding: 0.12em 0.35em;
-  border-radius: 3px;
+  border: 1px solid var(--border);
+  padding: 0.12em 0.4em;
+  border-radius: 5px;
 }
 .prose pre {
   font-size: 0.875rem;
   line-height: 1.65;
-  padding: 1em 1.15em;
-  border-radius: 4px;
+  padding: 1.1em 1.25em;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
   overflow-x: auto;
   background: var(--code-bg) !important;
   tab-size: 4;
+  box-shadow: var(--shadow-sm);
 }
 .prose pre code {
   font-size: inherit;
+  border: 0;
+  padding: 0;
+  background: transparent;
 }
 
 .astro-code,
@@ -152,14 +172,18 @@
 }
 .prose th,
 .prose td {
-  border-bottom: 1px solid var(--rule);
-  padding: 0.5em 0.9em 0.5em 0;
+  border-bottom: 1px solid var(--border);
+  padding: 0.65em 1em 0.65em 0;
   text-align: left;
   vertical-align: top;
 }
 .prose th {
   font-weight: 600;
-  border-bottom-color: var(--ink);
+  border-bottom-color: var(--border-strong);
+  color: var(--ink);
+}
+.prose tbody tr:hover td {
+  background: var(--bg-subtle);
 }
 
 @media (max-width: 760px) {
@@ -167,5 +191,7 @@
     margin-left: calc(-1 * var(--gutter));
     margin-right: calc(-1 * var(--gutter));
     border-radius: 0;
+    border-left: 0;
+    border-right: 0;
   }
 }

@@ -1,9 +1,9 @@
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
-import { excerpt, getPosts, isoDate, postUrl, SITE } from '../lib/site';
+import { excerpt, getActivePosts, isoDate, postUrl, SITE } from '../lib/site';
 
 export async function GET(context: APIContext) {
-  const posts = await getPosts();
+  const posts = await getActivePosts();
   return rss({
     title: `${SITE.title}的博客`,
     description: SITE.description,
