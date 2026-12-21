@@ -4,35 +4,42 @@ import { excerpt, getActivePosts, getLegacyPosts, parts, PLAYGROUNDS, postUrl, P
 
 const activePosts = await getActivePosts();
 const legacyPosts = await getLegacyPosts();
-const featuredGames = PLAYGROUNDS.filter((p) => p.platform.includes('Game'));
 const [latest, ...restPosts] = activePosts;
 const legacyYears = [...new Set(legacyPosts.map((p) => parts(p).year))].sort();
 const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-1)}` : '2015–2018';
 ---
 <Base>
+  <!-- Hero: Editorial introduction -->
   <section class="hero">
-    <div class="hero-top">
-      <img class="avatar" src="/avatar.jpg" alt="Leaves" width="56" height="56" />
-      <span class="pill pill-accent">
-        <span class="dot" aria-hidden="true"></span>
-        AI Era · 持续写作中
-      </span>
+    <div class="hero-meta">
+      <img class="avatar" src="/avatar.jpg" alt="Leaves" width="44" height="44" />
+      <div class="hero-byline">
+        <strong>Leaves</strong>
+        <span>写字 · 做工具 · 实验小东西</span>
+      </div>
     </div>
-    <h1>在 AI 时代，重新思考<span class="accent-text">软件、工作与生活</span></h1>
+
+    <h1>
+      在 AI 时代，重新思考<br />
+      <span class="accent-text">软件、工作与生活</span>
+    </h1>
+
     <p class="lede">
-      我是 Leaves。这里记录我对 AI 演进、软件工程变革与个人工具的真实观察——少一点正确的废话，多一点自己的判断。
+      记录我对 AI 演进、软件工程与个人工具的真实观察——少一点正确的废话，多一点自己的判断。
     </p>
+
     <div class="hero-actions">
-      <a class="btn btn-primary" href="/archives/">阅读最新文章</a>
+      <a class="btn btn-primary" href="/archives/">阅读文章</a>
       <a class="btn btn-ghost" href="/about/">关于我</a>
     </div>
   </section>
 
+  <!-- Latest Essay -->
   {latest && (
     <section class="section" aria-labelledby="h-latest">
       <div class="section-head">
         <div>
-          <span class="eyebrow">Latest Essay</span>
+          <span class="eyebrow">Writing</span>
           <h2 class="section-title" id="h-latest">最新文章</h2>
         </div>
         <a class="section-more" href="/archives/">全部文章 →</a>
@@ -57,7 +64,7 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
           {restPosts.slice(0, 4).map((p) => (
             <a class="mini-card" href={postUrl(p)}>
               <time class="num" datetime={p.data.date.slice(0, 10)}>{p.data.date.slice(0, 10)}</time>
-              <h3>{p.data.title}</h3>
+              <h3>{p.name || p.data.title}</h3>
               <p>{excerpt(p, 80)}</p>
             </a>
           ))}
@@ -66,6 +73,7 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     </section>
   )}
 
+  <!-- Open-source Work -->
   <section class="section" aria-labelledby="h-projects">
     <div class="section-head">
       <div>
@@ -74,106 +82,141 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
       </div>
       <a class="section-more" href="/projects/">查看全部 →</a>
     </div>
-    <div class="projects-grid">
+
+    <div class="bento-grid">
       {PROJECTS.map((p) => (
-        <a class="project-card" href={p.url}>
-          <div class="project-top">
+        <a class="card" href={p.url}>
+          <div class="card-top">
             <span class="pill">{p.platform}</span>
-            <span class="num project-year">{p.year}</span>
+            <span class="num card-year">{p.year}</span>
           </div>
           <h3>{p.name}</h3>
           <p>{p.summary}</p>
-          <span class="project-stack">{p.stack}</span>
+          <span class="card-foot mono">{p.stack}</span>
         </a>
       ))}
     </div>
   </section>
 
-  {featuredGames.length > 0 && (
-    <section class="section" aria-labelledby="h-playground">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow">Playground · Live Embed</span>
-          <h2 class="section-title" id="h-playground">小游戏试玩</h2>
-        </div>
-        <a class="section-more" href="/playground/">全部演示 →</a>
+  <!-- Playground: Calm editorial list with inline click-to-play iframe overlay -->
+  <section class="section" aria-labelledby="h-playground">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Playground</span>
+        <h2 class="section-title" id="h-playground">互动实验</h2>
       </div>
-      <div class="games-grid">
-        {featuredGames.map((g) => (
-          <article class="game-card" data-game-card>
-            <div class="game-head">
-              <div>
-                <h3>{g.name}</h3>
-                <p>{g.summary}</p>
-              </div>
-              <a class="game-open" href={g.url} target="_blank" rel="noopener">新窗口 ↗</a>
-            </div>
-            <div class="game-stage" data-src={g.url} data-title={g.name}>
-              <div class="game-poster">
-                <button class="btn btn-primary game-play-btn" type="button">▶ 点击试玩</button>
-                <span class="game-hint">点击后在当前页面内嵌加载游戏</span>
-              </div>
-            </div>
-            <div class="game-foot">
-              <span class="project-stack">{g.stack}</span>
-              <button class="game-close-btn" type="button" hidden>收起游戏</button>
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  )}
+      <a class="section-more" href="/playground/">全部演示 →</a>
+    </div>
 
+    <div class="playground-list">
+      {PLAYGROUNDS.map((item) => {
+        const isGame = item.platform.includes('Game');
+        return (
+          <div class="play-row">
+            <div class="play-main">
+              <div class="play-title-line">
+                <h3>{item.name}</h3>
+                <span class="pill">{item.platform}</span>
+              </div>
+              <p>{item.summary}</p>
+            </div>
+            <div class="play-actions">
+              {isGame ? (
+                <button
+                  class="btn btn-primary btn-sm"
+                  type="button"
+                  data-open-embed={item.url}
+                  data-embed-title={item.name}
+                >
+                  试玩
+                </button>
+              ) : (
+                <a class="btn btn-ghost btn-sm" href={item.url}>打开 →</a>
+              )}
+              {isGame && (
+                <a class="row-link" href={item.url} target="_blank" rel="noopener">新窗口 ↗</a>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </section>
+
+  <!-- Legacy Archive -->
   {legacyPosts.length > 0 && (
     <section class="section" aria-labelledby="h-legacy">
-      <a class="legacy-banner" href="/legacy/">
-        <div class="legacy-body">
+      <a class="archive-strip" href="/legacy/">
+        <div>
           <span class="eyebrow">Archive · {legacyRange}</span>
           <h2 class="section-title" id="h-legacy">早期笔记归档</h2>
           <p>
-            这里单独收纳了 {legacyRange} 年间的 <strong class="num">{legacyPosts.length}</strong> 篇 Android、Java、Hexo 与前端旧文。部分 API 已过时，但排查思路和当年的记录依然完整保留。
+            单独收纳了 {legacyRange} 年间的 <strong class="num">{legacyPosts.length}</strong> 篇 Android、Java、Hexo 与前端旧文，作为早年思考与排查的记录。
           </p>
         </div>
-        <span class="btn btn-ghost legacy-btn">进入旧文存档 →</span>
+        <span class="btn btn-ghost btn-sm archive-cta">进入归档 →</span>
       </a>
     </section>
   )}
+
+  <!-- Clean 9:16 Live Embed Modal (mounted on demand) -->
+  <div id="embedModal" class="embed-backdrop" role="dialog" aria-modal="true" aria-labelledby="embedTitle" hidden>
+    <div class="embed-dialog">
+      <div class="embed-bar">
+        <div class="embed-bar-copy">
+          <span class="embed-dot" aria-hidden="true"></span>
+          <strong id="embedTitle">试玩</strong>
+        </div>
+        <div class="embed-bar-actions">
+          <a id="embedExternal" class="row-link" href="#" target="_blank" rel="noopener">新窗口 ↗</a>
+          <button id="embedClose" class="embed-close" type="button" aria-label="关闭试玩">✕</button>
+        </div>
+      </div>
+      <div id="embedStage" class="embed-stage"></div>
+    </div>
+  </div>
 </Base>
 
 <style>
   .hero {
-    padding: clamp(1rem, 3vw, 2.25rem) 0 clamp(2.5rem, 6vw, 4rem);
-    max-width: 48rem;
+    padding: clamp(1.25rem, 3.5vw, 2.75rem) 0 clamp(2.25rem, 5vw, 3.5rem);
+    max-width: 46rem;
   }
-  .hero-top {
-    display: flex;
+  .hero-meta {
+    display: inline-flex;
     align-items: center;
-    gap: 1rem;
-    margin-bottom: 1.75rem;
+    gap: 0.75rem;
+    margin-bottom: 1.6rem;
   }
   .avatar {
-    width: 52px;
-    height: 52px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     border: 2px solid var(--bg-elevated);
     box-shadow: 0 0 0 1px var(--border-strong), var(--shadow-sm);
     display: block;
   }
-  .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
+  .hero-byline {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+  }
+  .hero-byline strong {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .hero-byline span {
+    font-size: 0.78rem;
+    color: var(--muted);
   }
   .hero h1 {
     font-family: var(--serif);
     font-weight: 600;
-    font-size: var(--step-4);
-    line-height: 1.24;
-    letter-spacing: -0.025em;
+    font-size: clamp(2.1rem, 1.55rem + 2.4vw, 3.35rem);
+    line-height: 1.2;
+    letter-spacing: -0.028em;
     margin: 0;
-    text-wrap: balance;
   }
   .accent-text {
     background: linear-gradient(120deg, var(--accent), #0ea5e9);
@@ -182,29 +225,38 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     color: transparent;
   }
   .lede {
-    margin: 1.25rem 0 0;
-    font-size: clamp(1.05rem, 1rem + 0.35vw, 1.2rem);
+    margin: 1.2rem 0 0;
+    font-size: clamp(1.02rem, 0.98rem + 0.25vw, 1.15rem);
     line-height: 1.75;
     color: var(--ink-soft);
-    max-width: 38em;
+    max-width: 34em;
   }
   .hero-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 2rem;
+    gap: 0.65rem;
+    margin-top: 1.85rem;
   }
+
   .btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.58rem 1.2rem;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.56rem 1.2rem;
     border-radius: 999px;
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     font-weight: 500;
     text-decoration: none;
     border: 1px solid transparent;
+    cursor: pointer;
     white-space: nowrap;
+    font-family: inherit;
+    transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .btn-sm {
+    padding: 0.42rem 0.98rem;
+    font-size: 0.84rem;
   }
   .btn-primary {
     background: var(--ink);
@@ -214,7 +266,6 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     background: var(--accent);
     color: #fff;
     transform: translateY(-1px);
-    box-shadow: var(--shadow-hover);
   }
   .btn-ghost {
     background: var(--bg-elevated);
@@ -228,21 +279,21 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
   }
 
   .section {
-    margin-top: clamp(3rem, 7vw, 4.75rem);
+    margin-top: clamp(2.85rem, 6vw, 4.25rem);
   }
   .section-head {
     display: flex;
     align-items: flex-end;
     justify-content: space-between;
     gap: 1rem;
-    margin-bottom: 1.35rem;
+    margin-bottom: 1.25rem;
   }
   .section-head .section-title {
-    margin-top: 0.25rem;
+    margin-top: 0.2rem;
     font-size: var(--step-2);
   }
   .section-more {
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     color: var(--muted);
     text-decoration: none;
     white-space: nowrap;
@@ -251,15 +302,15 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     color: var(--accent);
   }
 
-  /* 最新文章大卡片 */
+  /* Latest Essay */
   .featured-card {
     display: block;
     text-decoration: none;
     background: var(--bg-elevated);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: clamp(1.5rem, 3.5vw, 2.25rem);
-    box-shadow: var(--shadow-md);
+    padding: clamp(1.5rem, 3.2vw, 2.1rem);
+    box-shadow: var(--shadow-sm);
     position: relative;
     overflow: hidden;
   }
@@ -269,7 +320,7 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     inset: 0 0 auto 0;
     height: 2px;
     background: linear-gradient(90deg, var(--accent), #0ea5e9, transparent);
-    opacity: 0.7;
+    opacity: 0.65;
   }
   .featured-card:hover {
     border-color: var(--accent-border);
@@ -281,20 +332,20 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 0.65rem;
+    gap: 0.45rem 0.6rem;
     font-size: var(--step--1);
     color: var(--muted);
-    margin-bottom: 0.9rem;
+    margin-bottom: 0.85rem;
   }
   .featured-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: 0.35rem;
     margin-left: auto;
   }
   .featured-card h3 {
     font-family: var(--serif);
-    font-size: clamp(1.45rem, 1.2rem + 1vw, 2rem);
+    font-size: clamp(1.4rem, 1.15rem + 0.9vw, 1.9rem);
     font-weight: 600;
     line-height: 1.32;
     letter-spacing: -0.015em;
@@ -305,18 +356,18 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     color: var(--accent);
   }
   .featured-card p {
-    margin: 0.85rem 0 0;
+    margin: 0.8rem 0 0;
     color: var(--ink-soft);
-    font-size: 1rem;
-    line-height: 1.78;
+    font-size: 0.98rem;
+    line-height: 1.75;
     max-width: 44em;
   }
   .featured-cta {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    margin-top: 1.35rem;
-    font-size: 0.9rem;
+    gap: 0.3rem;
+    margin-top: 1.25rem;
+    font-size: 0.88rem;
     font-weight: 500;
     color: var(--accent);
   }
@@ -334,7 +385,7 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     background: var(--bg-elevated);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 1.25rem 1.4rem;
+    padding: 1.2rem 1.35rem;
   }
   .mini-card:hover {
     border-color: var(--accent-border);
@@ -346,133 +397,247 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     color: var(--muted);
   }
   .mini-card h3 {
-    margin: 0.4rem 0 0;
+    margin: 0.35rem 0 0;
     font-family: var(--serif);
-    font-size: 1.15rem;
+    font-size: 1.12rem;
     font-weight: 600;
     line-height: 1.4;
     color: var(--ink);
   }
   .mini-card p {
-    margin: 0.5rem 0 0;
-    font-size: 0.9rem;
+    margin: 0.45rem 0 0;
+    font-size: 0.88rem;
     line-height: 1.65;
     color: var(--muted);
   }
 
-  /* 项目 Bento 网格 */
-  .projects-grid {
+  /* Projects Bento */
+  .bento-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
   }
-  .project-card {
+  .card {
     display: flex;
     flex-direction: column;
     text-decoration: none;
     background: var(--bg-elevated);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 1.35rem 1.4rem;
+    padding: 1.3rem 1.35rem;
     box-shadow: var(--shadow-sm);
   }
-  .project-card:hover {
+  .card:hover {
     border-color: var(--accent-border);
     box-shadow: var(--shadow-hover);
     transform: translateY(-2px);
     color: inherit;
   }
-  .project-top {
+  .card-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
+    margin-bottom: 0.95rem;
   }
-  .project-year {
-    font-size: 0.78rem;
+  .card-year {
+    font-size: 0.76rem;
     color: var(--muted);
   }
-  .project-card h3 {
+  .card h3 {
     margin: 0;
     font-family: var(--serif);
-    font-size: 1.35rem;
+    font-size: 1.28rem;
     font-weight: 600;
     color: var(--ink);
   }
-  .project-card:hover h3 {
+  .card:hover h3 {
     color: var(--accent);
   }
-  .project-card p {
-    margin: 0.55rem 0 1.1rem;
-    font-size: 0.92rem;
-    line-height: 1.68;
+  .card p {
+    margin: 0.5rem 0 1.05rem;
+    font-size: 0.9rem;
+    line-height: 1.66;
     color: var(--ink-soft);
     flex: 1;
   }
-  .project-stack {
-    font-family: var(--mono);
-    font-size: 0.74rem;
+  .card-foot {
+    font-size: 0.73rem;
     color: var(--muted);
-    padding-top: 0.85rem;
+    padding-top: 0.8rem;
     border-top: 1px solid var(--border);
   }
 
-  /* 首页内嵌小游戏 */
-  .games-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-  }
-  .game-card {
-    display: flex;
-    flex-direction: column;
+  /* Playground Editorial List */
+  .playground-list {
     background: var(--bg-elevated);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 1.25rem;
-    box-shadow: var(--shadow-sm);
     overflow: hidden;
+    box-shadow: var(--shadow-sm);
   }
-  .game-head {
+  .play-row {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    margin-bottom: 0.9rem;
+    gap: 1.25rem;
+    padding: 1.15rem 1.35rem;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s ease;
   }
-  .game-head h3 {
+  .play-row:last-child {
+    border-bottom: 0;
+  }
+  .play-row:hover {
+    background: var(--bg-subtle);
+  }
+  .play-main {
+    min-width: 0;
+  }
+  .play-title-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .play-title-line h3 {
     margin: 0;
     font-family: var(--serif);
-    font-size: 1.2rem;
+    font-size: 1.12rem;
     font-weight: 600;
     color: var(--ink);
   }
-  .game-head p {
-    margin: 0.3rem 0 0;
-    font-size: 0.85rem;
-    line-height: 1.55;
+  .play-main p {
+    margin: 0.35rem 0 0;
+    font-size: 0.88rem;
+    line-height: 1.6;
     color: var(--muted);
+    max-width: 44em;
   }
-  .game-open {
-    font-size: 0.78rem;
-    color: var(--accent);
-    text-decoration: none;
-    white-space: nowrap;
+  .play-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
     flex-shrink: 0;
   }
-  .game-stage {
+  .row-link {
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .row-link:hover {
+    color: var(--accent);
+  }
+
+  /* Legacy Archive */
+  .archive-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    text-decoration: none;
+    background: var(--bg-subtle);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    padding: clamp(1.25rem, 2.8vw, 1.8rem);
+  }
+  .archive-strip:hover {
+    border-style: solid;
+    border-color: var(--accent-border);
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-sm);
+    color: inherit;
+  }
+  .archive-strip h2 {
+    margin: 0.25rem 0 0.4rem;
+    font-size: var(--step-2);
+    color: var(--ink);
+  }
+  .archive-strip p {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.68;
+    color: var(--muted);
+    max-width: 42em;
+  }
+  .archive-cta {
+    flex-shrink: 0;
+  }
+
+  /* Live 9:16 Embed Modal */
+  .embed-backdrop[hidden] {
+    display: none !important;
+  }
+  .embed-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(7, 9, 15, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .embed-dialog {
+    width: min(400px, 100%);
+    background: #10141f;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  }
+  .embed-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font-size: 0.88rem;
+  }
+  .embed-bar-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .embed-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #34d399;
+  }
+  .embed-bar-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .embed-bar-actions .row-link {
+    color: rgba(226, 232, 240, 0.8);
+  }
+  .embed-close {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #f8fafc;
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+  }
+  .embed-close:hover {
+    background: rgba(255, 255, 255, 0.16);
+  }
+  .embed-stage {
     position: relative;
     width: 100%;
-    max-width: 380px;
     aspect-ratio: 9 / 16;
-    margin: 0 auto;
-    border-radius: 14px;
-    overflow: hidden;
-    background: #090d16;
-    border: 1px solid var(--border);
+    max-height: calc(100vh - 96px);
+    background: #000;
   }
-  .game-stage :global(iframe) {
+  .embed-stage :global(iframe) {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -481,101 +646,22 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
     display: block;
     background: #000;
   }
-  .game-poster[hidden],
-  .game-close-btn[hidden] {
-    display: none !important;
-  }
-  .game-poster {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 0.75rem;
-    background: radial-gradient(circle at 50% 35%, rgba(56, 189, 248, 0.16), transparent 62%), #090d16;
-    padding: 1rem;
-    text-align: center;
-  }
-  .game-hint {
-    font-size: 0.78rem;
-    color: rgba(203, 213, 225, 0.75);
-  }
-  .game-foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-top: 0.85rem;
-  }
-  .game-foot .project-stack {
-    border-top: 0;
-    padding-top: 0;
-  }
-  .game-close-btn {
-    border: 1px solid var(--border-strong);
-    background: transparent;
-    color: var(--muted);
-    border-radius: 999px;
-    padding: 0.25rem 0.7rem;
-    font-size: 0.75rem;
-    cursor: pointer;
-  }
-  .game-close-btn:hover {
-    color: var(--ink);
-    border-color: var(--accent-border);
-  }
-
-  /* 早期归档独立模块入口 */
-  .legacy-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem 2rem;
-    text-decoration: none;
-    background: var(--bg-subtle);
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--radius);
-    padding: clamp(1.35rem, 3vw, 2rem);
-  }
-  .legacy-banner:hover {
-    border-style: solid;
-    border-color: var(--accent-border);
-    background: var(--bg-elevated);
-    box-shadow: var(--shadow-md);
-    color: inherit;
-  }
-  .legacy-body h2 {
-    margin: 0.35rem 0 0.45rem;
-    font-size: var(--step-2);
-    color: var(--ink);
-  }
-  .legacy-body p {
-    margin: 0;
-    font-size: 0.94rem;
-    line-height: 1.72;
-    color: var(--muted);
-    max-width: 42em;
-  }
-  .legacy-btn {
-    flex-shrink: 0;
-  }
 
   @media (max-width: 900px) {
-    .projects-grid {
+    .bento-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
   @media (max-width: 680px) {
-    .games-grid,
-    .projects-grid,
+    .bento-grid,
     .more-grid {
       grid-template-columns: minmax(0, 1fr);
     }
     .featured-tags {
       margin-left: 0;
     }
-    .legacy-banner {
+    .play-row,
+    .archive-strip {
       flex-direction: column;
       align-items: flex-start;
     }
@@ -583,32 +669,45 @@ const legacyRange = legacyYears.length ? `${legacyYears[0]}–${legacyYears.at(-
 </style>
 
 <script is:inline>
-  document.querySelectorAll('[data-game-card]').forEach((card) => {
-    const stage = card.querySelector('.game-stage');
-    const poster = card.querySelector('.game-poster');
-    const playBtn = card.querySelector('.game-play-btn');
-    const closeBtn = card.querySelector('.game-close-btn');
-    const src = stage.dataset.src;
-    const title = stage.dataset.title;
+  (() => {
+    const modal = document.getElementById('embedModal');
+    const stage = document.getElementById('embedStage');
+    const titleEl = document.getElementById('embedTitle');
+    const extEl = document.getElementById('embedExternal');
+    const closeBtn = document.getElementById('embedClose');
 
-    playBtn.addEventListener('click', () => {
-      if (stage.querySelector('iframe')) return;
+    function openEmbed(src, title) {
+      titleEl.textContent = title;
+      extEl.href = src;
+      stage.innerHTML = '';
       const iframe = document.createElement('iframe');
       iframe.src = src;
       iframe.title = title;
-      iframe.loading = 'eager';
       iframe.allow = 'autoplay; fullscreen';
       iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#000;';
-      poster.hidden = true;
       stage.appendChild(iframe);
-      closeBtn.hidden = false;
+      modal.hidden = false;
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeEmbed() {
+      modal.hidden = true;
+      stage.innerHTML = '';
+      document.body.style.overflow = '';
+    }
+
+    document.querySelectorAll('[data-open-embed]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openEmbed(btn.dataset.openEmbed, btn.dataset.embedTitle);
+      });
     });
 
-    closeBtn.addEventListener('click', () => {
-      const iframe = stage.querySelector('iframe');
-      if (iframe) iframe.remove();
-      poster.hidden = false;
-      closeBtn.hidden = true;
+    closeBtn.addEventListener('click', closeEmbed);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeEmbed();
     });
-  });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.hidden) closeEmbed();
+    });
+  })();
 </script>
