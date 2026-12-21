@@ -3,7 +3,7 @@
  * Pure ES module (works identically in Browser and Node.js).
  */
 export class SyncEngine {
-  constructor({ maxSamples = 10, deadbandMs = 20, seekThresholdMs = 250 } = {}) {
+  constructor({ maxSamples = 12, deadbandMs = 12, seekThresholdMs = 150 } = {}) {
     this.maxSamples = maxSamples;
     this.deadbandMs = deadbandMs;
     this.seekThresholdMs = seekThresholdMs;

@@ -24,6 +24,8 @@ const state = {
   currentTrack: DEMO_TRACKS[0],
   anchor: null,
   ntpTimer: null,
+  ntpBurstTimers: [],
+  scheduledStartTimer: null,
   driftTimer: null,
   uiTimer: null,
   pingSeq: 0,
@@ -114,11 +116,14 @@ function updateNowPlayingUI() {
 function publishHostState(isPlaying, trackPosSec = null) {
   if (state.role !== 'host' || !state.currentTrack) return;
   const pos = trackPosSec !== null ? trackPosSec : audioEngine.getCurrentTime();
+  // Schedule future playback so Host & Client start at the exact same server timestamp!
+  const leadMs = isPlaying ? Math.max(260, Math.min(550, Math.round((syncEngine.bestRttMs || 100) * 2.5))) : 0;
   const anchor = {
     track: state.currentTrack,
     isPlaying,
-    anchorServerTime: performance.now(),
+    anchorServerTime: syncEngine.toServerNow(performance.now()) + leadMs,
     anchorTrackPos: pos,
+    leadMs,
     playbackRate: 1.0,
     playlist: state.tracks.map(({ id, title, artist, duration, url }) => ({
       id,
@@ -130,8 +135,42 @@ function publishHostState(isPlaying, trackPosSec = null) {
   };
   state.anchor = anchor;
   window.__sharemeLastState = anchor;
+  if (!isPlaying) {
+    clearTimeout(state.scheduledStartTimer);
+    audioEngine.pause();
+    audioEngine.seek(pos);
+  } else if (!remoteWsUrl) {
+    // In local LAN / BroadcastChannel mode, server doesn't echo back to sender
+    scheduleAnchorPlayback(anchor);
+  }
   transport.send({ type: 'sync_state', state: anchor });
   updateNowPlayingUI();
+}
+
+function scheduleAnchorPlayback(anchor) {
+  clearTimeout(state.scheduledStartTimer);
+  audioEngine.loadTrack(anchor.track);
+
+  if (!anchor.isPlaying) {
+    audioEngine.pause();
+    audioEngine.seek(anchor.anchorTrackPos || 0);
+    audioEngine.setPlaybackRate(1.0);
+    return;
+  }
+
+  const serverNow = syncEngine.toServerNow(performance.now());
+  const waitMs = anchor.anchorServerTime - serverNow;
+
+  if (waitMs > 15) {
+    audioEngine.pause();
+    audioEngine.seek(anchor.anchorTrackPos || 0);
+    state.scheduledStartTimer = setTimeout(() => {
+      audioEngine.play(anchor.anchorTrackPos || 0);
+    }, waitMs);
+  } else {
+    const expectedPos = syncEngine.computeExpectedPosition(anchor, performance.now());
+    audioEngine.play(expectedPos);
+  }
 }
 
 function applyRemoteAnchor(anchor) {
@@ -141,16 +180,7 @@ function applyRemoteAnchor(anchor) {
     state.tracks = anchor.playlist;
   }
   state.currentTrack = anchor.track;
-  audioEngine.loadTrack(anchor.track);
-
-  const expectedPos = syncEngine.computeExpectedPosition(anchor, performance.now());
-  if (anchor.isPlaying) {
-    audioEngine.play(expectedPos);
-  } else {
-    audioEngine.pause();
-    audioEngine.seek(expectedPos);
-    audioEngine.setPlaybackRate(1.0);
-  }
+  scheduleAnchorPlayback(anchor);
   renderPlaylist();
   updateNowPlayingUI();
 }
@@ -158,7 +188,6 @@ function applyRemoteAnchor(anchor) {
 function selectTrack(track) {
   state.currentTrack = track;
   audioEngine.loadTrack(track);
-  audioEngine.play(0);
   if (state.role === 'host') {
     publishHostState(true, 0);
   } else {
@@ -175,13 +204,11 @@ function togglePlayPause() {
   const willPlay = !state.anchor?.isPlaying;
   audioEngine.loadTrack(state.currentTrack);
   if (state.role === 'host') {
-    if (willPlay) {
-      audioEngine.play();
-    } else {
-      audioEngine.pause();
-    }
+    // Unlock audio context immediately inside user gesture
+    audioEngine.ensureContext();
     publishHostState(willPlay);
   } else {
+    audioEngine.ensureContext();
     transport.send({ type: 'control', action: willPlay ? 'play' : 'pause' });
   }
 }
@@ -227,20 +254,20 @@ function handleTransportMessage(msg) {
     return;
   }
 
-  if (msg.type === 'sync_state' && state.role !== 'host') {
-    applyRemoteAnchor(msg.state);
+  if (msg.type === 'sync_state') {
+    // In cloud Worker mode, Host also receives the echoed scheduled startAt anchor!
+    if (state.role !== 'host' || remoteWsUrl) {
+      applyRemoteAnchor(msg.state);
+    }
     return;
   }
 
   if (msg.type === 'control' && state.role === 'host') {
     if (msg.action === 'play') {
-      audioEngine.play();
       publishHostState(true);
     } else if (msg.action === 'pause') {
-      audioEngine.pause();
       publishHostState(false);
     } else if (msg.action === 'seek' && Number.isFinite(msg.pos)) {
-      audioEngine.seek(msg.pos);
       publishHostState(Boolean(state.anchor?.isPlaying), msg.pos);
     } else if (msg.action === 'track' && msg.track) {
       selectTrack(msg.track);
@@ -253,19 +280,30 @@ function handleTransportMessage(msg) {
   }
 }
 
+function sendNtpPing() {
+  if (state.mode === 'lan' || state.role !== 'host') {
+    transport.send({ type: 'ntp_ping', id: ++state.pingSeq, t0: performance.now() });
+  }
+}
+
 function startLoops() {
   stopLoops();
 
-  // Periodic NTP ping-pong
-  state.ntpTimer = setInterval(() => {
-    if (state.mode === 'lan' || state.role !== 'host') {
-      transport.send({ type: 'ntp_ping', id: ++state.pingSeq, t0: performance.now() });
-    }
-  }, 1500);
+  // Burst 5 fast NTP pings immediately so clockOffsetMs locks in within < 1 second
+  for (let i = 0; i < 5; i++) {
+    state.ntpBurstTimers.push(setTimeout(sendNtpPing, i * 150));
+  }
+  // Then steady low-frequency heartbeat
+  state.ntpTimer = setInterval(sendNtpPing, 2000);
 
-  // Periodic drift correction for Clients
+  // Tight drift correction loop (200ms) for both Client and (in cloud mode) Host
   state.driftTimer = setInterval(() => {
-    if (state.role === 'client' && state.anchor?.isPlaying) {
+    const shouldAlign = state.anchor?.isPlaying && (state.role === 'client' || remoteWsUrl);
+    if (shouldAlign) {
+      const serverNow = syncEngine.toServerNow(performance.now());
+      if (serverNow < state.anchor.anchorServerTime) {
+        return; // still waiting for scheduled startAt
+      }
       const localPos = audioEngine.getCurrentTime();
       const corr = syncEngine.computeCorrection(localPos, state.anchor, performance.now());
       $('statDrift').textContent = `${corr.driftMs.toFixed(1)} ms`;
@@ -280,7 +318,7 @@ function startLoops() {
       $('statDrift').textContent = '0.0 ms';
       $('statRate').textContent = '1.000×';
     }
-  }, 400);
+  }, 200);
 
   // UI progress & VU meters
   state.uiTimer = setInterval(() => {
@@ -302,6 +340,9 @@ function stopLoops() {
   clearInterval(state.ntpTimer);
   clearInterval(state.driftTimer);
   clearInterval(state.uiTimer);
+  clearTimeout(state.scheduledStartTimer);
+  for (const t of state.ntpBurstTimers) clearTimeout(t);
+  state.ntpBurstTimers = [];
 }
 
 async function joinRoom(pin) {
