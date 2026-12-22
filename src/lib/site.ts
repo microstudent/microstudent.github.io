@@ -41,6 +41,16 @@ export const PROJECTS = [
 
 export const PLAYGROUNDS = [
   {
+    name: '跳一跳',
+    year: 2026,
+    platform: 'Web · Game',
+    stack: 'Three.js · Web Audio API',
+    summary: '用 Three.js 打造的竖屏 3D 跳一跳小游戏。按住屏幕蓄力、松开起跳，精准落中心触发连击与粒子音效。',
+    tip: '提示：按住鼠标左键、触屏或空格键蓄力，松开跳跃，连续跳中中心点可获得翻倍连击分。',
+    url: '/playground/jump-jump/',
+    repo: '',
+  },
+  {
     name: '冰封星期五 Friday Night',
     year: 2026,
     platform: 'Web · Game',
